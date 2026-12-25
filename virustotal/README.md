@@ -4,6 +4,11 @@ Every release is scanned on [VirusTotal](https://www.virustotal.com) before it i
 
 ## 0.1.0
 
-Not released yet. The scan results are added here together with the release.
+Scanned on 25 December 2026.
+
+| File | SHA-256 | VirusTotal | Result |
+|---|---|---|---|
+| `keyboard-mapper-0.1.0-portable.zip` | `a1c28a39ae9848ffed3193d00886a4a6297a9072cee7ced568ae8acbd1b58a42` | [scan](https://www.virustotal.com/gui/file/a1c28a39ae9848ffed3193d00886a4a6297a9072cee7ced568ae8acbd1b58a42) | 0/68 – clean |
+| `keyboard-mapper.exe` | `5439ae8901b880249b53f4a67c3011f130de854a51b8d4e970fdc60740b0f499` | [scan](https://www.virustotal.com/gui/file/5439ae8901b880249b53f4a67c3011f130de854a51b8d4e970fdc60740b0f499) | 0/70 – clean |
 
 The app is not code-signed yet. Unsigned programs that watch keyboard input can get a heuristic warning from an engine; such results will be listed here openly.
