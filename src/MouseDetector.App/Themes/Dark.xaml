@@ -1,0 +1,48 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Dark palette. Every key here must also exist in Light.xaml. -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#3B8EEA" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#5AA2F0" />
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="WarmBrush" Color="#F59E3C" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#FF7070" />
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="#6B3434" />
+
+    <SolidColorBrush x:Key="SidebarBrush" Color="#101319" />
+    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#1B2030" />
+    <SolidColorBrush x:Key="SidebarSelectedBrush" Color="#232B3D" />
+    <SolidColorBrush x:Key="SidebarTextBrush" Color="#C7CFDF" />
+    <SolidColorBrush x:Key="SidebarSubtleBrush" Color="#7C869B" />
+
+    <SolidColorBrush x:Key="PageBrush" Color="#171A21" />
+    <SolidColorBrush x:Key="CardBrush" Color="#1F232C" />
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#2D333F" />
+    <SolidColorBrush x:Key="CardHoverBorderBrush" Color="#3F5A82" />
+    <SolidColorBrush x:Key="SelectedCardBrush" Color="#1C2B42" />
+    <SolidColorBrush x:Key="InfoCardBrush" Color="#1B1F27" />
+
+    <SolidColorBrush x:Key="TextBrush" Color="#E6E9EF" />
+    <SolidColorBrush x:Key="SubtleTextBrush" Color="#9AA3B5" />
+    <SolidColorBrush x:Key="MonoTextBrush" Color="#C9D1E0" />
+
+    <SolidColorBrush x:Key="ControlBrush" Color="#272C37" />
+    <SolidColorBrush x:Key="ControlHoverBrush" Color="#303644" />
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="#3D4453" />
+    <SolidColorBrush x:Key="HoverBrush" Color="#262C38" />
+    <SolidColorBrush x:Key="PopupBrush" Color="#242934" />
+    <SolidColorBrush x:Key="TrackBrush" Color="#3A4150" />
+    <SolidColorBrush x:Key="ThumbBrush" Color="#E6E9EF" />
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#434B5B" />
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#5A6377" />
+
+    <SolidColorBrush x:Key="BadgeBrush" Color="#2A303C" />
+    <SolidColorBrush x:Key="CautionBadgeBrush" Color="#3A2B14" />
+    <SolidColorBrush x:Key="CautionTextBrush" Color="#F0B25A" />
+
+    <SolidColorBrush x:Key="OkBrush" Color="#52C47A" />
+    <SolidColorBrush x:Key="WarnBrush" Color="#E5A54A" />
+    <SolidColorBrush x:Key="ErrorBrush" Color="#FF7070" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#9AA3B5" />
+
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#171A21" />
+</ResourceDictionary>

@@ -1,0 +1,20 @@
+# Build output
+bin/
+obj/
+dist/
+*.user
+*.suo
+.vs/
+.idea/
+*.swp
+
+# Test results
+TestResults/
+*.trx
+
+# Release scans are uploaded to the GitHub release, not committed
+virustotal/*.pdf
+
+# Local runtime data (portable mode)
+**/data/
+portable.txt

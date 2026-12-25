@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore mouse-detector.sln
+
+      - name: Build
+        run: dotnet build mouse-detector.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test tests/MouseDetector.Tests -c Release --no-build --logger "trx;LogFileName=results.trx"
+
+      - name: Package (portable, unsigned)
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -SkipTests
+
+      - name: Upload portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: mouse-detector-portable
+          path: dist/*.zip
+          retention-days: 14
