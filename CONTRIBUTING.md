@@ -17,7 +17,7 @@ They are the most useful contribution, because every keyboard reports its extra 
 - `KeyboardMapper.Core` must stay free of Windows API calls so it can be unit-tested.
 - P/Invoke lives only in `KeyboardMapper.Platform`. UI code never calls native APIs directly.
 - **Safety rules are not optional:**
-  - Detection only reads. The only thing ever written to a device is live lighting over the standard LampArray reports, and only after the user switched it on for that keyboard. Never write firmware or on-board profiles. The single vendor command in use is the Razer "device mode" switch for macro keys: opt-in, volatile, and undone on exit. Anything like it must follow the same three rules.
+  - Detection only reads. The only thing ever written to a device is live lighting over the standard LampArray reports, and only after the user switched it on for that keyboard. Never write firmware or on-board profiles. Two vendor commands are in use, both Razer's: the "device mode" switch for macro keys (opt-in) and the "custom frame" lighting command for models that ignore LampArray colours. Both are volatile and undone on exit. Anything like them must follow the same rules, and must have been tried on the real keyboard.
   - Hand the lights back to the keyboard when lighting is switched off and on exit.
   - Never touch input that has no mapping.
   - The emergency pause (Ctrl + Alt + Shift + F12) must keep working whatever is mapped.

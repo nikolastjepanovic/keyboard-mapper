@@ -18,6 +18,8 @@ You will get a reply as soon as possible, usually within a week.
   it returns to its own lighting when the app exits.
 - With *Switch on the macro keys of Razer keyboards* ticked (off by default), one mode-switch command is sent to Razer keyboards so they
   report their macro keys. It is not stored in the keyboard and is undone when the app exits.
+- On Razer keyboards that do not show colours sent the standard way, colours are sent with Razer's own lighting command. The frame is
+  not stored in the keyboard; on exit the keyboard runs a colour cycle of its own again and a replug restores its saved effect.
 - The log file contains errors and device events only. The one exception is opt-in: if you put a file named `hid-trace.txt` next to the
   exe, reports from the extra (non-typing) channels are logged to help add support for a keyboard. Ordinary typing is never logged.
 - "Open a program" and "Type a text" actions run only what you entered yourself, with your own user rights.

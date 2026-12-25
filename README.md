@@ -87,7 +87,7 @@ Brand programs give you a list of effects. keyboard-mapper gives you three layer
 
 The picture shows the lights where they really are on your keyboard, because the keyboard itself reports the position of every light.
 
-**Which keyboards?** Lighting works on keyboards that support the open **HID LampArray** standard, which Windows 11 calls *Dynamic Lighting*. Many current keyboards from Razer, Logitech, ASUS, SteelSeries, HyperX, Keychron and others do; the [list from Microsoft](https://learn.microsoft.com/windows/uwp/devices-sensors/dynamic-lighting-devices) grows steadily. keyboard-mapper talks to that standard directly, so it also works on Windows 10 and needs no brand software. Keyboards that only speak their maker's private protocol show no lighting page; key remapping works on them all the same.
+**Which keyboards?** Lighting works on keyboards that support the open **HID LampArray** standard, which Windows 11 calls *Dynamic Lighting*. Many current keyboards from Razer, Logitech, ASUS, SteelSeries, HyperX, Keychron and others do; the [list from Microsoft](https://learn.microsoft.com/windows/uwp/devices-sensors/dynamic-lighting-devices) grows steadily. keyboard-mapper talks to that standard directly, so it also works on Windows 10 and needs no brand software. Keyboards that only speak their maker's private protocol show no lighting page; key remapping works on them all the same. One exception is built in: the Razer BlackWidow V4 announces the standard but only shows colours sent with Razer's own command, so keyboard-mapper uses that command for it.
 
 Lighting is off until you switch it on for a keyboard. When keyboard-mapper exits or you switch it off, the keyboard goes back to its own lighting.
 
