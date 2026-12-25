@@ -2,6 +2,15 @@
 
 Every release is scanned on [VirusTotal](https://www.virustotal.com) before it is published. The links below point to the analysis of the exact files attached to each GitHub release. The SHA-256 in each link is the hash of the file, so you can compare it with `SHA256SUMS.txt` from the release and with your own download.
 
+## 0.1.1
+
+Scanned on 25 December 2026.
+
+| File | SHA-256 | VirusTotal | Result |
+|---|---|---|---|
+| `keyboard-mapper-0.1.1-portable.zip` | `0e4335263fc4e8be5dd1b73d006fddbb0f66b054ba88528edd5869ed62162030` | [scan](https://www.virustotal.com/gui/file/0e4335263fc4e8be5dd1b73d006fddbb0f66b054ba88528edd5869ed62162030) | 0/67 – clean |
+| `keyboard-mapper.exe` | `0e43525c0b1c9b258dfe5891cbc453c0c2f24fbe0b1f44d5b9fcff94d60dcff5` | [scan](https://www.virustotal.com/gui/file/0e43525c0b1c9b258dfe5891cbc453c0c2f24fbe0b1f44d5b9fcff94d60dcff5) | 0/70 – clean |
+
 ## 0.1.0
 
 Scanned on 25 December 2026.
