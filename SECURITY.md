@@ -12,10 +12,14 @@ You will get a reply as soon as possible, usually within a week.
 - Never connects to the internet. There is no telemetry, update check or upload.
 - To detect which keyboard a key came from and to replace remapped keys, it registers for Windows Raw Input and installs
   a low-level keyboard hook while it is running. Input is looked at in memory only to match it against your mappings.
-  **Nothing you type is recorded, written to disk or sent anywhere.** The log file contains errors only.
+  **Nothing you type is recorded, written to disk or sent anywhere.**
 - Device strings are read with a handle that has no read or write access to the input stream. The only thing written to a keyboard
   is live lighting (standard HID LampArray reports), and only for keyboards you switched it on for. Nothing is stored in the keyboard;
   it returns to its own lighting when the app exits.
+- With *Switch on the macro keys of Razer keyboards* ticked (off by default), one mode-switch command is sent to Razer keyboards so they
+  report their macro keys. It is not stored in the keyboard and is undone when the app exits.
+- The log file contains errors and device events only. The one exception is opt-in: if you put a file named `hid-trace.txt` next to the
+  exe, reports from the extra (non-typing) channels are logged to help add support for a keyboard. Ordinary typing is never logged.
 - "Open a program" and "Type a text" actions run only what you entered yourself, with your own user rights.
 - Stores settings and profiles as JSON in `%APPDATA%\keyboard-mapper` (or in `data\` next to the exe in portable mode).
 - Changes the registry only for `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\keyboard-mapper`, and only when you enable *Start with Windows*.

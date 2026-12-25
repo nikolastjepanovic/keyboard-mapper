@@ -108,6 +108,7 @@ namespace KeyboardMapper.App
 
         private void OnDevicesChanged()
         {
+            ApplyMacroKeys();
             ApplyLighting();
             RaiseStateChanged();
         }
@@ -115,6 +116,19 @@ namespace KeyboardMapper.App
         private void RaiseStateChanged() => StateChanged?.Invoke(this, EventArgs.Empty);
 
         public KeyboardProfile ProfileFor(KeyboardDevice device) => Profiles.GetOrCreate(device.Key, DisplayName(device));
+
+        /// <summary>Switches the macro keys of keyboards that need asking on or off, following the setting.</summary>
+        public void ApplyMacroKeys()
+        {
+            var devices = Engine.Devices.ToList();
+            bool wanted = Settings.VendorMacroKeys && !_exiting;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                VendorKeyMode.Apply(devices, wanted);
+                // In that mode the keyboard's volume roller arrives as scrolling; the engine turns it back into volume.
+                Engine.SetVolumeWheelDevices(VendorKeyMode.SwitchedKeys());
+            });
+        }
 
         /// <summary>Hands the lighting choices to the lighting engine. Call after devices or lighting settings changed.</summary>
         public void ApplyLighting()
@@ -173,6 +187,7 @@ namespace KeyboardMapper.App
             try
             {
                 Lighting?.Dispose(); // hands the lights back to the keyboards
+                if (Engine != null) VendorKeyMode.Apply(Engine.Devices.ToList(), false); // and the macro keys
                 Engine?.Dispose();
                 Settings?.Save();
                 Tray?.Dispose();

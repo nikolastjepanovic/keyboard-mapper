@@ -84,18 +84,28 @@ namespace KeyboardMapper.Platform
             _outputLength = outputLength;
         }
 
+        /// <summary>Path of every connected HID collection, including those Raw Input does not list.</summary>
+        public static string[] AllHidPaths()
+        {
+            try
+            {
+                var guid = NativeMethods.HidInterfaceClass;
+                uint length;
+                if (NativeMethods.CM_Get_Device_Interface_List_SizeW(out length, ref guid, null, 0) != 0 || length <= 1 || length > 1 << 20) return new string[0];
+                var buffer = new char[length];
+                if (NativeMethods.CM_Get_Device_Interface_ListW(ref guid, null, buffer, length, 0) != 0) return new string[0];
+                return new string(buffer).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries);
+            }
+            catch (Exception ex) { Log.Error("Listing HID channels", ex); return new string[0]; }
+        }
+
         /// <summary>Paths of every connected HID collection that offers LampArray lighting. Read-only.</summary>
         public static List<string> FindPaths()
         {
             var found = new List<string>();
             try
             {
-                var guid = NativeMethods.HidInterfaceClass;
-                uint length;
-                if (NativeMethods.CM_Get_Device_Interface_List_SizeW(out length, ref guid, null, 0) != 0 || length <= 1 || length > 1 << 20) return found;
-                var buffer = new char[length];
-                if (NativeMethods.CM_Get_Device_Interface_ListW(ref guid, null, buffer, length, 0) != 0) return found;
-                foreach (var path in new string(buffer).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries))
+                foreach (var path in AllHidPaths())
                 {
                     // Access 0: only the report description is read.
                     using (var handle = NativeMethods.CreateFile(path, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero))
@@ -412,6 +422,9 @@ namespace KeyboardMapper.Platform
             _controlling = SetAutonomous(false);
             return _controlling;
         }
+
+        /// <summary>Repeats the take-over, in case the keyboard went back to its own effect meanwhile.</summary>
+        public bool RenewControl() => _controlling && SetAutonomous(false);
 
         /// <summary>Hands the lights back to the keyboard (its built-in effect or whatever its software chooses).</summary>
         public void EndControl()

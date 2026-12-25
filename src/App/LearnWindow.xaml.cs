@@ -144,7 +144,7 @@ namespace KeyboardMapper.App
                 row = new LearnRow
                 {
                     Button = new MappedKey { Signal = e.Signal, Learned = true },
-                    Name = e.Signal.Kind == SignalKind.Key ? KeyNames.Name(e.Signal.Code) : "Extra key " + _nextNumber++
+                    Name = e.Signal.Kind == SignalKind.Key ? KeyNames.Name(e.Signal.Code) : e.SuggestedName ?? "Extra key " + _nextNumber++
                 };
                 _rows.Add(row);
                 LastText.Text = "New key found: sends " + e.Signal.Describe() + ". It was added below as “" + row.Name + "”.";
@@ -165,6 +165,9 @@ namespace KeyboardMapper.App
         private void UpdateSummary()
         {
             EmptyText.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (KeyboardMapper.Platform.VendorKeyMode.Applies(_device) && !_app.Settings.VendorMacroKeys)
+                EmptyText.Text = "No new key yet. Razer keyboards keep their macro keys (M1, M2…) silent unless Razer Synapse is running: " +
+                                 "to use them without it, tick “Switch on the macro keys of Razer keyboards” in Settings.";
             DoneButton.Content = _rows.Count == 0 ? "Done" : _rows.Count == 1 ? "Add 1 key" : "Add " + _rows.Count + " keys";
         }
 

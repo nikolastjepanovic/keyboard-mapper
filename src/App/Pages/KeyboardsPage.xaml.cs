@@ -79,7 +79,7 @@ namespace KeyboardMapper.App.Pages
 
         private KeyboardCard Selected => KeyboardList.SelectedItem as KeyboardCard;
 
-        private Brush Res(string key) => (Brush)FindResource(key);
+        private Brush Res(string key) => TryFindResource(key) as Brush ?? Brushes.Gray; // resources can be gone while the app is closing
 
         public void RefreshView()
         {

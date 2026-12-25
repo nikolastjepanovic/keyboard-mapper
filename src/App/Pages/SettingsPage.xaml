@@ -38,6 +38,16 @@
 
             <Border Style="{StaticResource Card}">
                 <StackPanel>
+                    <TextBlock Text="Macro keys" Style="{StaticResource SectionTitle}" />
+                    <CheckBox x:Name="VendorMacroKeys" Content="Switch on the macro keys of Razer keyboards" Click="Changed"
+                              ToolTip="Razer keyboards keep their macro keys (M1, M2…) silent until a program asks for them. Tick this to let keyboard-mapper ask." />
+                    <TextBlock Style="{StaticResource Subtle}" FontSize="11.5" Margin="0,6,0,0"
+                               Text="Needed only when Razer Synapse is not running. The keyboard then reports its macro keys, and its Fn combinations, to keyboard-mapper: add them with “Find extra keys…”. Nothing is stored in the keyboard; it goes back to normal when keyboard-mapper exits or the keyboard is unplugged." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
                     <TextBlock Text="Lighting" Style="{StaticResource SectionTitle}" />
                     <CheckBox x:Name="LightingEnabled" Content="Let keyboard-mapper control keyboard lighting" Click="Changed"
                               ToolTip="Untick to hand every keyboard back to its own lighting without losing what you set up on the Lighting page." />

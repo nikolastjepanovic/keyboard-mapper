@@ -6,8 +6,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [0.1.1] – 2026-12-25
 
+### Added
+- Macro keys of Razer keyboards (M1, M2…) without Razer Synapse: a new setting asks the keyboard to report them while keyboard-mapper runs. Off by default; nothing is stored in the keyboard and it is switched back on exit. Tried on a BlackWidow V4. In that mode the keyboard leaves its volume roller and media keys to the program, so keyboard-mapper keeps them doing what they always do (the roller's scrolling is turned back into volume; scrolling of the mouse is not touched) unless you give them another function. M1, M2… are named automatically in "Find extra keys".
+- Optional support trace: with a file named `hid-trace.txt` next to the exe, reports of the extra (non-typing) channels are written to the log so an unknown key format can be worked out.
+
 ### Fixed
-- Macro keys that a keyboard reports on a channel Raw Input cannot deliver (seen on the Razer BlackWidow V4 macro column) were invisible. Every such channel of every keyboard is now read directly, so "Find extra keys" sees them and they can be given a function.
+- Extra-key channels that Raw Input cannot deliver (top-level usage 0, or a registration Windows refuses) were not listened to. Every such channel of every keyboard is now read directly.
+- Macro keys pressed together or in quick succession were added as new "combination" keys. Each newly pressed key is now reported on its own.
+- Lighting did not come back after the keyboard was unplugged and plugged in again; it now retries by itself.
+- Lighting could be lost to Windows Dynamic Lighting or to a mode change of the keyboard. The take-over is now repeated, colours are re-sent more often while Windows also drives the keyboard, and the warning looks at the setting of that keyboard instead of the global switch.
+- An error message could appear when the app was closing while a page refreshed.
 
 ## [0.1.0] – 2026-12-25
 

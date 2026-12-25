@@ -111,6 +111,8 @@ namespace KeyboardMapper.Core.Storage
         public List<string> ConfirmedKeyboards { get; set; } = new List<string>();
         /// <summary>Master switch for all lighting control. Off means the app never writes to any keyboard.</summary>
         public bool LightingEnabled { get; set; } = true;
+        /// <summary>Ask keyboards that keep their macro keys silent (Razer) to report them while the app runs.</summary>
+        public bool VendorMacroKeys { get; set; }
         /// <summary>Asked once before the first keyboard is lit by this app.</summary>
         public bool LightingConsentAsked { get; set; }
         /// <summary>User names for devices, keyed by device key.</summary>
@@ -144,6 +146,7 @@ namespace KeyboardMapper.Core.Storage
             o["remappingEnabled"] = RemappingEnabled;
             o["remapConsentAsked"] = RemapConsentAsked;
             o["lightingEnabled"] = LightingEnabled;
+            o["vendorMacroKeys"] = VendorMacroKeys;
             o["lightingConsentAsked"] = LightingConsentAsked;
             o["hiddenDevices"] = HiddenDevices.Cast<object>().ToList();
             o["showMouseLikeDevices"] = ShowMouseLikeDevices;
@@ -165,6 +168,7 @@ namespace KeyboardMapper.Core.Storage
             s.RemappingEnabled = o.GetBool("remappingEnabled", s.RemappingEnabled);
             s.RemapConsentAsked = o.GetBool("remapConsentAsked", s.RemapConsentAsked);
             s.LightingEnabled = o.GetBool("lightingEnabled", s.LightingEnabled);
+            s.VendorMacroKeys = o.GetBool("vendorMacroKeys", s.VendorMacroKeys);
             s.LightingConsentAsked = o.GetBool("lightingConsentAsked", s.LightingConsentAsked);
             s.ShowMouseLikeDevices = o.GetBool("showMouseLikeDevices", s.ShowMouseLikeDevices);
             foreach (var item in o.GetArray("confirmedKeyboards") ?? new List<object>())

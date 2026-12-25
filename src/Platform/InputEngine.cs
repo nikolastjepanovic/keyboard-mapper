@@ -14,6 +14,8 @@ namespace KeyboardMapper.Platform
         public string DeviceKey { get; internal set; }
         public Signal Signal { get; internal set; }
         public bool Down { get; internal set; }
+        /// <summary>What is printed on the key, when the keyboard's code for it is a known one; otherwise null.</summary>
+        public string SuggestedName { get; internal set; }
     }
 
     /// <summary>
@@ -33,6 +35,9 @@ namespace KeyboardMapper.Platform
         private const int MsgRefresh = NativeMethods.WM_APP + 1;
         private const int MsgQuit = NativeMethods.WM_APP + 2;
         private const int MsgHidReport = NativeMethods.WM_APP + 3;
+        private const int MsgWheel = NativeMethods.WM_APP + 4;
+        private const int WheelWaitMs = 35, WheelKeepMs = 150;
+        private static readonly UIntPtr TimerWheel = (UIntPtr)3;
         private static readonly UIntPtr TimerPending = (UIntPtr)1, TimerDevices = (UIntPtr)2;
         private const int PendingTimeoutMs = 40, RecentRawMs = 150;
         public const string InjectedTestDevice = "TEST_INJECTED";
@@ -121,16 +126,27 @@ namespace KeyboardMapper.Platform
         private static readonly string[] KeyIds = Enumerable.Range(0, 512).Select(Signal.KeyId).ToArray();
 
         private readonly bool _acceptInjected = Environment.GetEnvironmentVariable("KEYBOARD_MAPPER_TEST_INJECTED") == "1";
+        /// <summary>Support aid, off unless a file named hid-trace.txt is next to the exe: writes the reports of the extra
+        /// (non-typing) channels to the log, so an unknown key format can be worked out. Ordinary typing is never written.</summary>
+        private readonly bool _trace = System.IO.File.Exists(System.IO.Path.Combine(AppPaths.ExeDirectory, "hid-trace.txt"));
         private readonly ManualResetEventSlim _ready = new ManualResetEventSlim();
         private readonly Dictionary<IntPtr, string> _handleKeys = new Dictionary<IntPtr, string>();
         private readonly Dictionary<string, SignalState> _states = new Dictionary<string, SignalState>(StringComparer.Ordinal);
         private readonly List<PendingEvent> _pending = new List<PendingEvent>();
         private readonly List<RecentRaw> _recentRaw = new List<RecentRaw>();
         private readonly Dictionary<IntPtr, KeyAction> _activeHid = new Dictionary<IntPtr, KeyAction>();
+        private readonly Dictionary<IntPtr, byte[]> _lastKeyList = new Dictionary<IntPtr, byte[]>();
         private readonly HashSet<uint> _registeredUsages = new HashSet<uint>(), _failedUsages = new HashSet<uint>();
         private readonly Dictionary<string, HidReader> _readers = new Dictionary<string, HidReader>(StringComparer.OrdinalIgnoreCase);
         private readonly System.Collections.Concurrent.ConcurrentQueue<KeyValuePair<HidReader, byte[]>> _hidQueue =
             new System.Collections.Concurrent.ConcurrentQueue<KeyValuePair<HidReader, byte[]>>();
+        // Volume roller of keyboards whose macro-key mode turns it into a scroll wheel (see SetVolumeWheelDevices).
+        private volatile HashSet<string> _wheelKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private readonly List<int[]> _rawWheel = new List<int[]>();      // { tick, 1 if from a roller keyboard }
+        private readonly List<int[]> _heldWheel = new List<int[]>();     // { tick, delta } swallowed, waiting for its device
+        private NativeMethods.HookProc _mouseProc;
+        private IntPtr _mouseHook;
+        private bool _rawMouse;
         private Thread _thread;
         private EngineWindow _window;
         private NativeMethods.HookProc _keyProc;
@@ -169,6 +185,120 @@ namespace KeyboardMapper.Platform
         }
 
         public bool HooksInstalled => _keyHook != IntPtr.Zero;
+
+        /// <summary>
+        /// Keyboards whose roller arrives as mouse scrolling while their macro keys are switched on. Their scrolling is
+        /// turned back into volume up / down; scrolling of every other device is passed on untouched.
+        /// </summary>
+        public void SetVolumeWheelDevices(IEnumerable<string> deviceKeys)
+        {
+            _wheelKeys = new HashSet<string>(deviceKeys ?? new string[0], StringComparer.OrdinalIgnoreCase);
+            var w = _window;
+            if (w != null) NativeMethods.PostMessage(w.Handle, MsgWheel, IntPtr.Zero, IntPtr.Zero);
+        }
+
+        private void SyncWheel()
+        {
+            bool wanted = _wheelKeys.Count > 0;
+            uint size = (uint)Marshal.SizeOf(typeof(NativeMethods.RAWINPUTDEVICE));
+            if (wanted != _rawMouse)
+            {
+                var mouse = new NativeMethods.RAWINPUTDEVICE
+                {
+                    usUsagePage = 1, usUsage = 2,
+                    dwFlags = wanted ? NativeMethods.RIDEV_INPUTSINK : 0x00000001 /* RIDEV_REMOVE */,
+                    hwndTarget = wanted ? _window.Handle : IntPtr.Zero
+                };
+                if (NativeMethods.RegisterRawInputDevices(new[] { mouse }, 1, size)) _rawMouse = wanted;
+            }
+            if (wanted && _mouseHook == IntPtr.Zero)
+            {
+                _mouseProc = MouseHook;
+                _mouseHook = NativeMethods.SetWindowsHookEx(NativeMethods.WH_MOUSE_LL, _mouseProc, NativeMethods.GetModuleHandle(null), 0);
+            }
+            else if (!wanted && _mouseHook != IntPtr.Zero)
+            {
+                NativeMethods.UnhookWindowsHookEx(_mouseHook);
+                _mouseHook = IntPtr.Zero;
+                FlushHeldWheel(true);
+                _rawWheel.Clear();
+            }
+        }
+
+        private static void SendVolume(int delta)
+        {
+            int vk = delta > 0 ? 0xAF : 0xAE;
+            InputSender.Key(vk, true);
+            InputSender.Key(vk, false);
+        }
+
+        private void FlushHeldWheel(bool all)
+        {
+            int now = Environment.TickCount;
+            while (_heldWheel.Count > 0 && (all || unchecked(now - _heldWheel[0][0]) >= WheelWaitMs))
+            {
+                // No device report came for it: treat it as ordinary scrolling.
+                InputSender.Mouse(NativeMethods.MOUSEEVENTF_WHEEL, unchecked((uint)_heldWheel[0][1]));
+                _heldWheel.RemoveAt(0);
+            }
+            if (_heldWheel.Count == 0 && _window != null) NativeMethods.KillTimer(_window.Handle, TimerWheel);
+        }
+
+        /// <summary>Raw Input saw a wheel step and knows the device.</summary>
+        private void OnRawWheel(bool roller)
+        {
+            if (_heldWheel.Count > 0)
+            {
+                int delta = _heldWheel[0][1];
+                _heldWheel.RemoveAt(0);
+                if (roller) { if (!_paused) SendVolume(delta); else InputSender.Mouse(NativeMethods.MOUSEEVENTF_WHEEL, unchecked((uint)delta)); }
+                else InputSender.Mouse(NativeMethods.MOUSEEVENTF_WHEEL, unchecked((uint)delta));
+                if (_heldWheel.Count == 0) NativeMethods.KillTimer(_window.Handle, TimerWheel);
+                return;
+            }
+            int now = Environment.TickCount;
+            _rawWheel.RemoveAll(r => unchecked(now - r[0]) > WheelKeepMs);
+            _rawWheel.Add(new[] { now, roller ? 1 : 0 });
+        }
+
+        private IntPtr MouseHook(int code, IntPtr wParam, IntPtr lParam)
+        {
+            if (code >= 0 && (int)wParam == NativeMethods.WM_MOUSEWHEEL && _wheelKeys.Count > 0)
+            {
+                try
+                {
+                    var d = Marshal.PtrToStructure<NativeMethods.MSLLHOOKSTRUCT>(lParam);
+                    if ((d.flags & NativeMethods.LLMHF_INJECTED) == 0)
+                    {
+                        int delta = (short)(d.mouseData >> 16);
+                        // Device reports that are already waiting tell which device this step belongs to.
+                        NativeMethods.MSG msg;
+                        while (NativeMethods.PeekMessage(out msg, _window.Handle, NativeMethods.WM_INPUT, NativeMethods.WM_INPUT, 1 /* remove */))
+                            OnRawInput(msg.lParam);
+                        int now = Environment.TickCount;
+                        _rawWheel.RemoveAll(r => unchecked(now - r[0]) > WheelKeepMs);
+                        if (_rawWheel.Count > 0)
+                        {
+                            bool roller = _rawWheel[0][1] == 1;
+                            _rawWheel.RemoveAt(0);
+                            if (roller && !_paused)
+                            {
+                                SendVolume(delta);
+                                return (IntPtr)1;
+                            }
+                        }
+                        else
+                        {
+                            _heldWheel.Add(new[] { now, delta });
+                            NativeMethods.SetTimer(_window.Handle, TimerWheel, 15, IntPtr.Zero);
+                            return (IntPtr)1;
+                        }
+                    }
+                }
+                catch (Exception ex) { Log.Error("Mouse hook", ex); }
+            }
+            return NativeMethods.CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+        }
 
         /// <summary>Device key of the keyboard that was typed on last, and how long ago.</summary>
         public string LastActiveDevice => _lastActiveKey;
@@ -224,6 +354,8 @@ namespace KeyboardMapper.Platform
                 ReleaseEverything();
                 foreach (var reader in _readers.Values) reader.Dispose();
                 _readers.Clear();
+                if (_mouseHook != IntPtr.Zero) NativeMethods.UnhookWindowsHookEx(_mouseHook);
+                _mouseHook = IntPtr.Zero;
                 if (_keyHook != IntPtr.Zero) NativeMethods.UnhookWindowsHookEx(_keyHook);
                 _keyHook = IntPtr.Zero;
                 try { _window?.DestroyHandle(); } catch { }
@@ -356,6 +488,7 @@ namespace KeyboardMapper.Platform
                     break;
                 case NativeMethods.WM_TIMER:
                     if (m.WParam == (IntPtr)1) OnPendingTimer();
+                    else if (m.WParam == (IntPtr)3) FlushHeldWheel(false);
                     else if (m.WParam == (IntPtr)2)
                     {
                         NativeMethods.KillTimer(_window.Handle, TimerDevices);
@@ -365,11 +498,14 @@ namespace KeyboardMapper.Platform
                 case MsgRefresh:
                     RefreshDevices();
                     break;
+                case MsgWheel:
+                    SyncWheel();
+                    break;
                 case MsgHidReport:
                     KeyValuePair<HidReader, byte[]> item;
                     while (_hidQueue.TryDequeue(out item))
                         if (_deviceKeys.Contains(item.Key.DeviceKey))
-                            OnHidReport(item.Key.Source, item.Key.DeviceKey, item.Key.UsagePage, item.Key.Usage, item.Value, item.Value.Length);
+                            OnHidReport(item.Key.Source, item.Key.DeviceKey, item.Key.UsagePage, item.Key.Usage, item.Value, item.Value.Length, true);
                     break;
                 case MsgQuit:
                     Application.ExitThread();
@@ -395,7 +531,13 @@ namespace KeyboardMapper.Platform
             IntPtr device = Marshal.ReadIntPtr(_buffer, 8);
             int data = (int)headerSize;
 
-            if (false) { }
+            if (type == NativeMethods.RIM_TYPEMOUSE)
+            {
+                ushort buttons = (ushort)Marshal.ReadInt16(_buffer, data + 4);
+                if ((buttons & NativeMethods.RI_MOUSE_WHEEL) == 0 || _wheelKeys.Count == 0) return;
+                var owner = KeyForHandle(device);
+                OnRawWheel(owner != null && _wheelKeys.Contains(owner));
+            }
             else if (type == NativeMethods.RIM_TYPEKEYBOARD)
             {
                 var key = KeyForHandle(device);
@@ -434,12 +576,57 @@ namespace KeyboardMapper.Platform
             for (int r = 0; r < count; r++)
             {
                 Marshal.Copy(_buffer + data + 8 + r * reportSize, bytes, 0, reportSize);
-                OnHidReport(device, key, page, usage, bytes, reportSize);
+                OnHidReport(device, key, page, usage, bytes, reportSize, false);
             }
         }
 
-        private void OnHidReport(IntPtr device, string key, int page, int usage, byte[] bytes, int reportSize)
+        /// <summary>
+        /// Channels read directly report "the keys held right now" as a list of codes. Two keys held together would look
+        /// like a third, new key; instead every code that was just added is reported as its own single-key report, so a
+        /// key is the same key whether it is pressed alone, after another one or together with it.
+        /// </summary>
+        private void OnKeyListReport(IntPtr device, string key, int page, int usage, byte[] bytes, int reportSize)
         {
+            byte[] previous;
+            _lastKeyList.TryGetValue(device, out previous);
+            var current = new byte[reportSize];
+            Array.Copy(bytes, current, reportSize);
+            _lastKeyList[device] = current;
+
+            var added = KeyListReport.NewlyPressed(previous, bytes, reportSize);
+            // Razer keyboards in the mode that reports macro keys also hand over Fn and their media keys this way.
+            bool razer = bytes[0] == RazerKeys.ReportId && VendorKeyMode.IsSwitched(key);
+            if (razer) added.Remove(RazerKeys.Fn); // a modifier of the keyboard itself, not a key to map
+            foreach (var code in added)
+            {
+                var single = KeyListReport.Single(bytes[0], code, reportSize);
+                _hidName = razer ? RazerKeys.Name(code) : null;
+                bool handled = OnHidReport(device, key, page, usage, single, reportSize, false);
+                _hidName = null;
+                // The keyboard no longer acts on its media keys itself; keep them working unless the user gave them a function.
+                int vk = razer ? RazerKeys.DefaultVirtualKey(code) : 0;
+                if (vk != 0 && !handled && !_learnMode && !_paused)
+                {
+                    InputSender.Key(vk, true);
+                    InputSender.Key(vk, false);
+                }
+            }
+            bool allUp = KeyListReport.AllReleased(bytes, reportSize), any = added.Count > 0;
+            if (!any && (allUp || razer && KeyListReport.NewlyPressed(new byte[] { 0, RazerKeys.Fn }, bytes, reportSize).Count == 0))
+                OnHidReport(device, key, page, usage, new byte[reportSize], reportSize, false); // everything released
+        }
+
+        private string _hidName;
+
+        /// <summary>Returns true when the report triggered a function the user chose.</summary>
+        private bool OnHidReport(IntPtr device, string key, int page, int usage, byte[] bytes, int reportSize, bool keyList)
+        {
+            if (keyList && reportSize >= 2)
+            {
+                OnKeyListReport(device, key, page, usage, bytes, reportSize);
+                return false;
+            }
+            if (_trace) Log.Write("HID " + page.ToString("X4") + ":" + usage.ToString("X4") + " " + BitConverter.ToString(bytes, 0, reportSize));
             // First byte is the report id; a report whose payload is all zero means "everything released".
             bool idle = true;
             for (int i = 1; i < reportSize; i++) if (bytes[i] != 0) { idle = false; break; }
@@ -451,14 +638,16 @@ namespace KeyboardMapper.Platform
                 InputSender.Release(active);
                 _activeHid.Remove(device);
             }
-            if (idle) return;
+            if (idle) return false;
 
-            Input?.Invoke(new InputEvent { DeviceKey = key, Signal = signal, Down = true });
-            if (_learnMode || _paused) return;
+            Input?.Invoke(new InputEvent { DeviceKey = key, Signal = signal, Down = true, SuggestedName = _hidName });
+            if (_learnMode || _paused) return false;
             var action = _table.Lookup(key, signal.Id);
-            if (action == null || action.Kind == ActionKind.Disabled) return;
+            if (action == null) return false;
+            if (action.Kind == ActionKind.Disabled) return true;
             InputSender.Press(action);
             _activeHid[device] = action;
+            return true;
         }
 
         // ───────────────────────── correlation ─────────────────────────

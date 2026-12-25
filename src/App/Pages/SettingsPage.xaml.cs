@@ -31,6 +31,7 @@ namespace KeyboardMapper.App.Pages
             RemappingEnabled.IsChecked = s.RemappingEnabled;
             ShowMice.IsChecked = s.ShowMouseLikeDevices;
             LightingEnabled.IsChecked = s.LightingEnabled;
+            VendorMacroKeys.IsChecked = s.VendorMacroKeys;
             RemapNote.Text = "Mappings work only while keyboard-mapper is running. " + App.PauseHotkey + " pauses and resumes all remapping at any time, " +
                              "also when a mapping went wrong and the keyboard is hard to use.";
 
@@ -70,8 +71,10 @@ namespace KeyboardMapper.App.Pages
             s.RemappingEnabled = RemappingEnabled.IsChecked == true;
             s.ShowMouseLikeDevices = ShowMice.IsChecked == true;
             s.LightingEnabled = LightingEnabled.IsChecked == true;
+            s.VendorMacroKeys = VendorMacroKeys.IsChecked == true;
             s.Save();
             StartupManager.Sync(s.StartWithWindows);
+            _app.ApplyMacroKeys();
             _app.ApplyLighting();
             _app.ApplyMappings();
         }

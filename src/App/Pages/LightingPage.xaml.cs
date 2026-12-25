@@ -147,9 +147,9 @@ namespace KeyboardMapper.App.Pages
             if (!_app.Settings.LightingEnabled) status += "Lighting control is switched off in Settings, so the keyboard shows its own lighting.";
             else if (!config.Enabled) status += "Not switched on: the keyboard shows its own lighting. The picture below previews what you set up.";
             else status += info.Active ? "keyboard-mapper is lighting this keyboard now." : "Starting…";
-            if (config.Enabled && KeyboardInfo.WindowsDynamicLightingOn)
-                status += "\n\nWindows Dynamic Lighting is switched on and may overrule these colours. If the keyboard does not follow the picture below, turn off " +
-                          "“Use Dynamic Lighting on my devices” in Windows Settings › Personalisation › Dynamic Lighting. The keyboard maker's own lighting software can interfere in the same way.";
+            if (config.Enabled && KeyboardInfo.WindowsDynamicLightingOnFor(device.LightingPath))
+                status += "\n\nWindows Dynamic Lighting is switched on and may overrule these colours. If the keyboard does not follow the picture below, open " +
+                          "Windows Settings › Personalisation › Dynamic Lighting, choose this keyboard and switch Dynamic Lighting off for it. The keyboard maker's own lighting software can interfere in the same way.";
             StatusText.Text = status;
             AboutText.Text = info.Summary + ".";
 

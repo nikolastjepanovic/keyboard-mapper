@@ -68,7 +68,7 @@ Get-FileHash .\keyboard-mapper-0.1.1-portable.zip -Algorithm SHA256
 | ⌨️ **Keyboards only** | Mice that merely report a keyboard to Windows (for their extra buttons) are recognised and left out. If the guess is wrong, one click lists the device for good. |
 | 🖼️ **Click the key** | A picture of the keyboard in your own layout. Click a key to change it; press a key and it lights up on the picture. |
 | 🎛️ **Any function on any key** | Another key or shortcut (Ctrl + C, Win + D…), media and volume keys, F13–F24, **type a whole text**, **open a program, file, folder or website**, a mouse click, scrolling, or nothing at all. |
-| 🧭 **Find extra keys** | Macro and media keys that are not on the picture? Click **Find extra keys…**, press them, name them and choose what they do. |
+| 🧭 **Find extra keys** | Macro and media keys that are not on the picture? Click **Find extra keys…**, press them, name them and choose what they do. Razer macro keys (M1, M2…) work without Razer Synapse once you tick *Switch on the macro keys of Razer keyboards* in Settings. |
 | 🧩 **Per-keyboard profiles** | Mappings belong to one keyboard model. A second keyboard is not affected. Profiles are remembered while the keyboard is unplugged. |
 | 💡 **Per-key lighting** | Paint single keys, pick an effect, add a reaction to typing, all at once. See [Lighting](#lighting). |
 | ⏸️ **Emergency pause** | `Ctrl + Alt + Shift + F12` pauses and resumes all remapping, also when a mapping went wrong. It cannot be remapped away. |
@@ -105,7 +105,7 @@ keyboard-mapper deliberately uses no driver, and that sets some honest limits:
 
 - **Keys handled inside the keyboard are invisible.** The Fn key and most Fn combinations never reach Windows and cannot be seen or remapped by any program.
 - **Media, macro and vendor keys can get a function added, but the original cannot be blocked.** Volume up still changes the volume, and a macro key still does what the brand program assigned to it; set the key to *nothing* there.
-- **Some macro keys only talk while the brand program runs.** A few keyboards send their macro keys only after their own program switched them into its mode. Without it those keys send nothing at all.
+- **Some macro keys only talk when asked.** A few keyboards send their macro keys only after a program switched them into a special mode. For Razer keyboards keyboard-mapper can do that itself (Settings → Macro keys, off by default); in that mode the keyboard hands its volume roller, media keys and Fn combinations to the program. keyboard-mapper keeps the roller and the media keys working; Fn combinations that change the keyboard itself (game mode, brightness, on-the-fly macro recording) do nothing while the setting is on. For other brands those keys stay silent without the brand program.
 - **Lighting needs HID LampArray.** There is no support for private brand protocols.
 - **Someone else may own the lights.** If Windows Dynamic Lighting (Settings → Personalisation → Dynamic Lighting) or the brand program is controlling the keyboard, colours can flicker or be overridden; switch that off for the keyboard. The Lighting page warns about it.
 - **Ctrl + Alt + Del and the secure desktop** belong to Windows and cannot be changed.

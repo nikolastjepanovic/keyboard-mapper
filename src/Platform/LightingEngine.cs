@@ -46,6 +46,32 @@ namespace KeyboardMapper.Platform
                 catch { return false; }
             }
         }
+
+        /// <summary>
+        /// True when Windows Dynamic Lighting drives the lights of this particular keyboard: it is switched on as a whole
+        /// and not switched off for the device (Settings › Personalisation › Dynamic Lighting lists every device).
+        /// </summary>
+        public static bool WindowsDynamicLightingOnFor(string lightingPath)
+        {
+            if (!WindowsDynamicLightingOn) return false;
+            try
+            {
+                if (string.IsNullOrEmpty(lightingPath)) return true;
+                string name = lightingPath.StartsWith(@"\\?\") ? lightingPath.Substring(4) : lightingPath;
+                using (var devices = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Lighting\Devices"))
+                {
+                    if (devices == null) return true;
+                    foreach (var sub in devices.GetSubKeyNames())
+                    {
+                        if (!string.Equals(sub, name, StringComparison.OrdinalIgnoreCase)) continue;
+                        using (var key = devices.OpenSubKey(sub))
+                            return !(key?.GetValue("AmbientLightingEnabled") is int value) || value != 0;
+                    }
+                }
+                return true;
+            }
+            catch { return true; }
+        }
     }
 
     /// <summary>What the UI needs to know about the lights of one keyboard.</summary>
@@ -70,7 +96,9 @@ namespace KeyboardMapper.Platform
     {
         private sealed class Entry
         {
-            public string Key, Path, Error;
+            public string Key, Path, Error, LoggedError;
+            public long FailedMs, ControlMs, SharedCheckMs = -100000;
+            public bool Shared;
             public LampArrayDevice Device;
             public LightingConfig Config = new LightingConfig();
             public List<LampPoint> Points = new List<LampPoint>();
@@ -81,6 +109,7 @@ namespace KeyboardMapper.Platform
             public bool Dirty = true;
         }
 
+        private const int RetryMs = 3000, RenewControlMs = 1500;
         private readonly object _gate = new object();
         private readonly Dictionary<string, Entry> _entries = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
         private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -206,6 +235,8 @@ namespace KeyboardMapper.Platform
                     lock (_gate) entries = _entries.Values.ToList();
                     foreach (var e in entries)
                     {
+                        // A keyboard that was unplugged and plugged back in, or was busy, gets another try after a while.
+                        if (e.Device == null && e.Error != null && _clock.ElapsedMilliseconds - e.FailedMs >= RetryMs) e.Error = null;
                         if (e.Device == null && e.Error == null) changed |= Open(e);
                         if (e.Device == null) continue;
                         int next = Step(e, ref changed);
@@ -233,10 +264,14 @@ namespace KeyboardMapper.Platform
                 if (device == null)
                 {
                     e.Error = error ?? "The lighting channel could not be opened.";
-                    Log.Write("Lighting unavailable for " + e.Key + ": " + e.Error);
+                    e.FailedMs = _clock.ElapsedMilliseconds;
+                    if (e.Error != e.LoggedError) Log.Write("Lighting unavailable for " + e.Key + ": " + e.Error);
+                    e.LoggedError = e.Error;
                     return true;
                 }
                 e.Device = device;
+                if (e.LoggedError != null) Log.Write("Lighting works again for " + e.Key + ".");
+                e.LoggedError = null;
                 double width = Math.Max(1, device.Width);
                 e.Points = device.Lamps.Select(l => new LampPoint(l.X / width, l.Y / width)).ToList();
                 e.LampByCode = new Dictionary<int, int>();
@@ -282,27 +317,44 @@ namespace KeyboardMapper.Platform
             int interval = Math.Max(33, (e.Device.MinUpdateIntervalMicroseconds + 999) / 1000);
             long nowMs = _clock.ElapsedMilliseconds;
             bool animated = LightingRenderer.IsAnimated(config) || hitsActive;
-            // A still picture is repeated now and then, in case something else changed the lights meanwhile.
-            if (!dirty && !animated && nowMs - e.LastSendMs < 1500) return (int)Math.Max(1, 1500 - (nowMs - e.LastSendMs));
+            // A still picture is repeated now and then, in case something else changed the lights meanwhile; much more
+            // often while Windows Dynamic Lighting also writes to this keyboard, so its colour does not stay.
+            if (nowMs - e.SharedCheckMs > 5000)
+            {
+                e.Shared = KeyboardInfo.WindowsDynamicLightingOnFor(e.Path);
+                e.SharedCheckMs = nowMs;
+            }
+            int still = e.Shared ? 250 : 1500;
+            if (!dirty && !animated && nowMs - e.LastSendMs < still) return (int)Math.Max(1, still - (nowMs - e.LastSendMs));
             if (nowMs - e.LastSendMs < interval)
             {
                 if (dirty) lock (_gate) e.Dirty = true;
                 return (int)Math.Max(1, interval - (nowMs - e.LastSendMs));
             }
 
+            // Something else (Windows Dynamic Lighting, a mode change of the keyboard) may have handed the lights back to
+            // the keyboard's own effect; saying "host controls the lights" again costs one small report.
+            if (nowMs - e.ControlMs >= RenewControlMs)
+            {
+                e.Device.RenewControl();
+                e.ControlMs = nowMs;
+            }
             lock (_gate) LightingRenderer.Render(config, e.Points, now, e.Hits, e.Frame);
             if (!e.Device.SetColors(e.Frame)) { Fail(e, "The keyboard stopped answering lighting commands."); changed = true; return 1000; }
             e.LastSendMs = _clock.ElapsedMilliseconds;
-            return animated ? interval : 1500;
+            return animated ? interval : still;
         }
 
         private void Fail(Entry e, string error)
         {
-            Log.Write("Lighting stopped for " + e.Key + ": " + error);
+            if (error != e.LoggedError) Log.Write("Lighting stopped for " + e.Key + ": " + error);
             lock (_gate)
             {
                 Close(e);
                 e.Error = error;
+                e.LoggedError = error;
+                e.FailedMs = _clock.ElapsedMilliseconds;
+                e.Sent = null;
             }
         }
 

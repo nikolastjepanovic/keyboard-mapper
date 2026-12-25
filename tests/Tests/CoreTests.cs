@@ -319,4 +319,53 @@ namespace KeyboardMapper.Tests
             Assert.True(LightingRenderer.Period(30) > LightingRenderer.Period(60));
         }
     }
+
+    public class KeyListReportTests
+    {
+        private static byte[] R(params byte[] b) { var r = new byte[22]; b.CopyTo(r, 0); return r; }
+
+        [Fact]
+        public void AKeyIsTheSameKeyAloneAfterAnotherOrTogetherWithIt()
+        {
+            Assert.Equal(new byte[] { 0x25 }, KeyListReport.NewlyPressed(R(4), R(4, 0x25), 22));
+            Assert.Equal(new byte[] { 0x24 }, KeyListReport.NewlyPressed(R(4, 0x25), R(4, 0x25, 0x24), 22));
+            Assert.Equal(new byte[] { 0x22, 0x21 }, KeyListReport.NewlyPressed(R(4), R(4, 0x22, 0x21), 22));
+            Assert.Equal(new byte[] { 0x20 }, KeyListReport.NewlyPressed(null, R(4, 0x20, 0x20), 22));
+        }
+
+        [Fact]
+        public void LettingOneOfSeveralKeysGoIsNotAPress()
+        {
+            Assert.Empty(KeyListReport.NewlyPressed(R(4, 0x25, 0x24), R(4, 0x24), 22));
+            Assert.False(KeyListReport.AllReleased(R(4, 0x24), 22));
+            Assert.True(KeyListReport.AllReleased(R(4), 22));
+        }
+
+        [Fact]
+        public void SingleKeyReportMatchesWhatTheKeySendsAlone()
+        {
+            Assert.Equal(R(4, 0x23), KeyListReport.Single(4, 0x23, 22));
+            Assert.Equal("hid:0001:0000:" + "0423" + new string('0', 40), Signal.Hid(1, 0, KeyListReport.Single(4, 0x23, 22), 0, 22).Id);
+        }
+    }
+
+    public class RazerKeysTests
+    {
+        [Fact]
+        public void MacroKeysAreNamedAsPrinted()
+        {
+            Assert.Equal("M1", RazerKeys.Name(0x20));
+            Assert.Equal("M6", RazerKeys.Name(0x25));
+            Assert.Null(RazerKeys.Name(0x99));
+            Assert.Equal(0, RazerKeys.DefaultVirtualKey(0x20));
+        }
+
+        [Fact]
+        public void MediaKeysKeepTheirFunction()
+        {
+            Assert.Equal(0xAD, RazerKeys.DefaultVirtualKey(0x52));
+            Assert.Equal(0xB3, RazerKeys.DefaultVirtualKey(0x55));
+            Assert.Equal("Mute", RazerKeys.Name(0x52));
+        }
+    }
 }
