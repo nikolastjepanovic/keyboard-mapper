@@ -9,6 +9,7 @@
 Free and open source · Windows 7 SP1, 8.1, 10 & 11 · Any brand of keyboard · Light & dark mode · No driver, no admin rights
 
 [![Latest release](https://img.shields.io/github/v/release/nikolastjepanovic/keyboard-mapper?include_prereleases&label=download)](https://github.com/nikolastjepanovic/keyboard-mapper/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/nikolastjepanovic/keyboard-mapper/total?label=downloads)](https://github.com/nikolastjepanovic/keyboard-mapper/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%207%20%7C%208.1%20%7C%2010%20%7C%2011-0078D6)
 
