@@ -18,26 +18,33 @@ function New-IconBitmap([int]$size) {
     $g.Clear([System.Drawing.Color]::Transparent)
     $s = $size / 256.0
 
-    # Mouse body: dark shell
-    $body = New-RoundedPath (62 * $s) (14 * $s) (132 * $s) (228 * $s) (128 * $s) (132 * $s)
+    # Keyboard body: dark shell
+    $body = New-RoundedPath (10 * $s) (52 * $s) (236 * $s) (152 * $s) (44 * $s) (44 * $s)
     $g.FillPath((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 32, 38, 52))), $body)
 
-    # Inner surface: blue gradient
-    $inner = New-RoundedPath (74 * $s) (26 * $s) (108 * $s) (204 * $s) (106 * $s) (108 * $s)
-    $rect = New-Object System.Drawing.RectangleF (74 * $s), (26 * $s), (108 * $s), (204 * $s)
-    $grad = New-Object System.Drawing.Drawing2D.LinearGradientBrush $rect, ([System.Drawing.Color]::FromArgb(255, 86, 170, 255)), ([System.Drawing.Color]::FromArgb(255, 38, 104, 214)), 90.0
-    $g.FillPath($grad, $inner)
-
-    # Button split and the line under the buttons
-    $dark = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(255, 32, 38, 52)), ([Math]::Max(1.2, 9 * $s))
-    $g.DrawLine($dark, 128 * $s, 26 * $s, 128 * $s, 112 * $s)
-    if ($size -ge 32) { $g.DrawLine($dark, 74 * $s, 112 * $s, 182 * $s, 112 * $s) }
-
-    # Wheel
-    $wheelBack = New-RoundedPath (111 * $s) (44 * $s) (34 * $s) (58 * $s) (30 * $s) (30 * $s)
-    $g.FillPath((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 32, 38, 52))), $wheelBack)
-    $wheel = New-RoundedPath (119 * $s) (52 * $s) (18 * $s) (42 * $s) (16 * $s) (16 * $s)
-    $g.FillPath((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 255, 255, 255))), $wheel)
+    # Keys: three rows over a space bar; small sizes get fewer, larger keys so they stay readable
+    $cols = if ($size -ge 48) { 5 } elseif ($size -ge 24) { 4 } else { 3 }
+    $rows = if ($size -ge 24) { 2 } else { 1 }
+    $left = 30.0; $top = 70.0; $width = 196.0; $gap = if ($size -ge 48) { 10.0 } else { 14.0 }
+    $rowH = if ($rows -eq 2) { 34.0 } else { 62.0 }
+    $keyW = ($width - $gap * ($cols - 1)) / $cols
+    $blue = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 70, 150, 245))
+    $white = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 255, 255, 255))
+    $round = [Math]::Max(1.0, 12 * $s)
+    for ($r = 0; $r -lt $rows; $r++) {
+        for ($c = 0; $c -lt $cols; $c++) {
+            $key = New-RoundedPath (($left + $c * ($keyW + $gap)) * $s) (($top + $r * ($rowH + $gap)) * $s) ($keyW * $s) ($rowH * $s) $round $round
+            $brush = if ($r -eq 0 -and $c -eq $cols - 1) { $white } else { $blue }   # one key stands out: the remapped one
+            $g.FillPath($brush, $key)
+        }
+    }
+    $spaceTop = $top + $rows * ($rowH + $gap)
+    $space = New-RoundedPath (($left + $keyW + $gap) * $s) ($spaceTop * $s) (($width - 2 * ($keyW + $gap)) * $s) ((186 - $spaceTop) * $s) $round $round
+    $g.FillPath($blue, $space)
+    if ($size -ge 48) {
+        $g.FillPath($blue, (New-RoundedPath ($left * $s) ($spaceTop * $s) ($keyW * $s) ((186 - $spaceTop) * $s) $round $round))
+        $g.FillPath($blue, (New-RoundedPath (($left + $width - $keyW) * $s) ($spaceTop * $s) ($keyW * $s) ((186 - $spaceTop) * $s) $round $round))
+    }
 
     $g.Dispose()
     return $bmp

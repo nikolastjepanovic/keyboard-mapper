@@ -1,0 +1,110 @@
+<UserControl x:Class="KeyboardMapper.App.Pages.LightingPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:KeyboardMapper.App.Controls">
+    <Grid Margin="28,22,28,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Margin="0,0,0,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <ComboBox x:Name="KeyboardCombo" DisplayMemberPath="Value" MinWidth="240" SelectionChanged="Keyboard_Changed" ToolTip="The keyboard to light" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Lighting" Style="{StaticResource PageTitle}" />
+                <TextBlock Style="{StaticResource Subtle}" Text="Light every key the way you like: a base effect, your own colours on single keys and a reaction to typing – all three can be combined." />
+            </StackPanel>
+        </DockPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+            <StackPanel Margin="0,0,0,20">
+                <Border x:Name="StatusCard" Style="{StaticResource Card}" Background="{DynamicResource InfoCardBrush}" Padding="14,10">
+                    <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
+                </Border>
+
+                <StackPanel x:Name="Editor">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Paint colour" Style="{StaticResource Subtle}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <Border x:Name="PaintSwatch" Width="30" Height="24" CornerRadius="5" BorderThickness="1" BorderBrush="{DynamicResource ControlBorderBrush}"
+                                            Cursor="Hand" MouseLeftButtonUp="PaintSwatch_Click" ToolTip="Click to choose the colour you paint with" Margin="0,0,12,0" />
+                                    <Button Content="Paint all" Click="PaintAll_Click" Padding="12,4" ToolTip="Give every light the paint colour." />
+                                    <Button Content="Clear paint" Click="ClearPaint_Click" Padding="12,4" Margin="0" ToolTip="Remove your own colours; the effect shows everywhere again." />
+                                </StackPanel>
+                                <CheckBox x:Name="EnableBox" Content="Light this keyboard with keyboard-mapper" FontWeight="SemiBold" Click="Enable_Click" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <c:LampView x:Name="Lamps" />
+                            <TextBlock Style="{StaticResource Subtle}" FontSize="11.5" Margin="0,8,0,0"
+                                       Text="This is what the keyboard shows. Drag over keys with the left mouse button to paint them in the paint colour; drag with the right button to remove the paint. Painted keys carry a small dot and stay that colour whatever the effect does." />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Effect" Style="{StaticResource SectionTitle}" />
+                            <StackPanel Orientation="Horizontal">
+                                <ComboBox x:Name="EffectCombo" DisplayMemberPath="Value" MinWidth="220" SelectionChanged="Effect_Changed" />
+                                <TextBlock x:Name="EffectHint" Style="{StaticResource Subtle}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                            </StackPanel>
+
+                            <StackPanel x:Name="PaletteRow" Margin="0,12,0,0">
+                                <TextBlock Text="Colours" Style="{StaticResource Subtle}" FontSize="11.5" />
+                                <WrapPanel x:Name="PalettePanel" Margin="0,4,0,0" />
+                                <TextBlock x:Name="PaletteHint" Style="{StaticResource Subtle}" FontSize="11" Margin="0,2,0,0" Text="Click a colour to change it, right-click to remove it." />
+                            </StackPanel>
+
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" MaxWidth="380" />
+                                    <ColumnDefinition Width="60" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="32" />
+                                    <RowDefinition Height="32" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Brightness" VerticalAlignment="Center" />
+                                <Slider x:Name="BrightnessSlider" Grid.Column="1" Minimum="0" Maximum="100" VerticalAlignment="Center" ValueChanged="Slider_Changed" />
+                                <TextBlock x:Name="BrightnessText" Grid.Column="2" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                <TextBlock x:Name="SpeedLabel" Grid.Row="1" Text="Speed" VerticalAlignment="Center" />
+                                <Slider x:Name="SpeedSlider" Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="100" VerticalAlignment="Center" ValueChanged="Slider_Changed" />
+                                <TextBlock x:Name="SpeedText" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                <TextBlock x:Name="DirectionLabel" Grid.Row="2" Text="Direction" VerticalAlignment="Center" Margin="0,6,0,0" />
+                                <ComboBox x:Name="DirectionCombo" Grid.Row="2" Grid.Column="1" DisplayMemberPath="Value" HorizontalAlignment="Left" MinWidth="220" Margin="0,6,0,0"
+                                          SelectionChanged="Direction_Changed" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="When you type" Style="{StaticResource SectionTitle}" />
+                            <StackPanel Orientation="Horizontal">
+                                <ComboBox x:Name="ReactiveCombo" DisplayMemberPath="Value" MinWidth="280" SelectionChanged="Reactive_Changed" />
+                                <TextBlock Text="in" Style="{StaticResource Subtle}" VerticalAlignment="Center" Margin="12,0,8,0" />
+                                <Border x:Name="ReactiveSwatch" Width="30" Height="24" CornerRadius="5" BorderThickness="1" BorderBrush="{DynamicResource ControlBorderBrush}"
+                                        Cursor="Hand" MouseLeftButtonUp="ReactiveSwatch_Click" ToolTip="Click to choose the colour" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Subtle}" FontSize="11.5" Margin="0,8,0,0"
+                                       Text="Runs on top of the effect and of painted keys. Only keys of this keyboard that have a light of their own react. What you type is not recorded anywhere." />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="About these lights" Style="{StaticResource SectionTitle}" />
+                            <TextBlock x:Name="AboutText" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Subtle}" FontSize="11.5" Margin="0,8,0,0"
+                                       Text="keyboard-mapper uses the open HID lighting standard (LampArray, called Dynamic Lighting by Windows), so no brand software is needed. Nothing is stored in the keyboard: lighting runs while keyboard-mapper runs, and the keyboard returns to its own lighting when you switch this off or exit." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

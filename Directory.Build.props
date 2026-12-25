@@ -7,11 +7,11 @@
     <Prefer32Bit>false</Prefer32Bit>
     <Deterministic>true</Deterministic>
     <Version>0.1.0</Version>
-    <Product>mouse-detector</Product>
+    <Product>keyboard-mapper</Product>
     <Company>Nikola Stjepanovic</Company>
     <Authors>Nikola Stjepanovic</Authors>
     <Copyright>Copyright © 2026 Nikola Stjepanovic. MIT License.</Copyright>
-    <RepositoryUrl>https://github.com/nikolastjepanovic/mouse-detector</RepositoryUrl>
+    <RepositoryUrl>https://github.com/nikolastjepanovic/keyboard-mapper</RepositoryUrl>
     <NeutralLanguage>en</NeutralLanguage>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <NoWarn>$(NoWarn);CS1591</NoWarn>

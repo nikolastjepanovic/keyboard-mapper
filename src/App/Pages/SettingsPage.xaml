@@ -1,0 +1,80 @@
+<UserControl x:Class="KeyboardMapper.App.Pages.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,20">
+            <TextBlock Text="Settings &amp; about" Style="{StaticResource PageTitle}" Margin="0,0,0,14" />
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Appearance" Style="{StaticResource SectionTitle}" />
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="ThemeSystem" Content="Same as Windows" GroupName="theme" Click="Theme_Click" />
+                        <RadioButton x:Name="ThemeLight" Content="Light" GroupName="theme" Click="Theme_Click" />
+                        <RadioButton x:Name="ThemeDark" Content="Dark" GroupName="theme" Click="Theme_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="General" Style="{StaticResource SectionTitle}" />
+                    <CheckBox x:Name="StartWithWindows" Content="Start with Windows (in the notification area)" Click="Changed" />
+                    <CheckBox x:Name="StartMinimized" Content="Start minimized to the notification area" Click="Changed" />
+                    <CheckBox x:Name="CloseToTray" Content="Closing the window keeps keyboard-mapper running in the notification area" Click="Changed" />
+                    <CheckBox x:Name="ShowMice" Content="Also list mice that report a keyboard to Windows" Click="Changed"
+                              ToolTip="Many mice report a keyboard for their extra buttons. They are left out of the Keyboards page unless this is ticked. Tick it if a real keyboard is missing." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Key remapping" Style="{StaticResource SectionTitle}" />
+                    <CheckBox x:Name="RemappingEnabled" Content="Apply the key functions I chose" Click="Changed"
+                              ToolTip="Untick to make every keyboard behave normally without losing your mappings." />
+                    <TextBlock x:Name="RemapNote" Style="{StaticResource Subtle}" FontSize="11.5" Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Lighting" Style="{StaticResource SectionTitle}" />
+                    <CheckBox x:Name="LightingEnabled" Content="Let keyboard-mapper control keyboard lighting" Click="Changed"
+                              ToolTip="Untick to hand every keyboard back to its own lighting without losing what you set up on the Lighting page." />
+                    <TextBlock Style="{StaticResource Subtle}" FontSize="11.5" Margin="0,6,0,0"
+                               Text="Lighting is set per keyboard on the Lighting page and only for keyboards you switch on there. Nothing is stored in the keyboard: when keyboard-mapper exits, the keyboard goes back to its own lighting." />
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="HiddenCard" Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Hidden devices" Style="{StaticResource SectionTitle}" />
+                    <ItemsControl x:Name="HiddenList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,3">
+                                    <Button DockPanel.Dock="Right" Content="It is a keyboard – show it" Click="Unhide_Click" Margin="0" />
+                                    <TextBlock Text="{Binding Value}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="About" Style="{StaticResource SectionTitle}" />
+                    <TextBlock x:Name="AboutText" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,8,0,0">
+                        <Hyperlink NavigateUri="https://github.com/nikolastjepanovic/keyboard-mapper" RequestNavigate="Link_RequestNavigate">github.com/nikolastjepanovic/keyboard-mapper</Hyperlink>
+                    </TextBlock>
+                    <TextBlock x:Name="DataFolderText" Style="{StaticResource Subtle}" FontSize="11.5" Margin="0,8,0,0" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="Open data folder" Click="OpenData_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
