@@ -19,7 +19,7 @@ namespace KeyboardMapper.Platform
         private const int ReportLength = 91; // report id + 90 bytes
         private const byte Normal = 0, Driver = 3;
 
-        private static readonly object Gate = new object();
+        internal static readonly object Gate = new object();
         private static readonly HashSet<string> Switched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public static bool Applies(KeyboardDevice device) => device != null && device.VendorId == RazerVendorId;
@@ -76,7 +76,7 @@ namespace KeyboardMapper.Platform
             }
         }
 
-        private static SafeFileHandle OpenControl(string deviceKey)
+        internal static SafeFileHandle OpenControl(string deviceKey)
         {
             foreach (var path in LampArrayDevice.AllHidPaths())
             {

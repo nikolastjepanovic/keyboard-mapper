@@ -270,6 +270,7 @@ namespace KeyboardMapper.Platform
                     return true;
                 }
                 e.Device = device;
+                if (device.UseVendorPath(e.Key)) Log.Write("Lighting of " + e.Key + " uses the keyboard maker's own command.");
                 if (e.LoggedError != null) Log.Write("Lighting works again for " + e.Key + ".");
                 e.LoggedError = null;
                 double width = Math.Max(1, device.Width);

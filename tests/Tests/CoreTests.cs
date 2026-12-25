@@ -368,4 +368,56 @@ namespace KeyboardMapper.Tests
             Assert.Equal("Mute", RazerKeys.Name(0x52));
         }
     }
+
+    public class RazerMatrixLayoutTests
+    {
+        // Lamps of a BlackWidow V4 as the keyboard describes them: index:x,y(mm):key usage (hex).
+        private const string Lamps = "0:18,15:0 1:41,15:29 2:79,15:3A 3:98,15:3B 4:117,15:3C 5:136,15:3D 6:164,15:3E 7:184,15:3F 8:202,15:40 9:222,15:41 10:250,15:42 11:269,15:43 12:288,15:44 13:307,15:45 14:330,15:46 15:349,15:47 16:368,15:48 17:391,23:0 18:410,23:0 19:429,23:0 20:448,23:0 21:18,40:0 22:41,40:35 23:60,40:1E 24:79,40:1F 25:98,40:20 26:117,40:21 27:136,40:22 28:155,40:23 29:174,40:24 30:193,40:25 31:212,40:26 32:231,40:27 33:250,40:2D 34:269,40:2E 35:297,40:2A 36:330,40:49 37:349,40:4A 38:368,40:4B 39:391,40:53 40:410,40:54 41:429,40:55 42:448,40:56 43:18,59:0 44:46,59:2B 45:70,59:14 46:88,59:1A 47:108,59:8 48:126,59:15 49:146,59:17 50:164,59:1C 51:184,59:18 52:202,59:C 53:222,59:12 54:240,59:13 55:260,59:2F 56:278,59:30 57:302,59:31 58:330,59:4C 59:349,59:4D 60:368,59:4E 61:391,59:5F 62:410,59:60 63:429,59:61 64:448,68:57 65:18,78:0 66:48,78:39 67:74,78:4 68:93,78:16 69:112,78:7 70:131,78:9 71:150,78:A 72:169,78:B 73:188,78:D 74:207,78:E 75:226,78:F 76:245,78:33 77:264,78:34 78:295,78:28 79:391,78:5C 80:410,78:5D 81:429,78:5E 82:18,97:0 83:53,97:E1 84:84,97:1D 85:103,97:1B 86:122,97:6 87:141,97:19 88:160,97:5 89:179,97:11 90:198,97:10 91:217,97:36 92:236,97:37 93:255,97:38 94:290,97:E5 95:349,97:52 96:391,97:59 97:410,97:5A 98:429,97:5B 99:448,106:58 100:18,116:0 101:43,116:E0 102:67,116:E3 103:91,116:E2 104:162,116:2C 105:233,116:E6 106:257,116:0 107:281,116:65 108:305,116:E4 109:330,116:50 110:349,116:51 111:368,116:4F 112:400,116:62 113:429,116:63 114:6,7:0 115:6,23:0 116:6,39:0 117:6,56:0 118:6,72:0 119:6,88:0 120:6,104:0 121:6,120:0 122:6,136:0 123:460,136:0 124:460,120:0 125:460,104:0 126:460,88:0 127:460,72:0 128:460,56:0 129:460,39:0 130:460,23:0 131:460,7:0";
+
+        private static RazerMatrixLayout Build(int product = 0x0287)
+        {
+            var x = new System.Collections.Generic.List<int>(); var y = new System.Collections.Generic.List<int>(); var u = new System.Collections.Generic.List<int>();
+            foreach (var part in Lamps.Split(' '))
+            {
+                var f = part.Split(':'); var xy = f[1].Split(',');
+                x.Add(int.Parse(xy[0]) * 1000); y.Add(int.Parse(xy[1]) * 1000); u.Add(System.Convert.ToInt32(f[2], 16));
+            }
+            return RazerMatrixLayout.Build(0x1532, product, x, y, u);
+        }
+
+        [Fact]
+        public void EveryLampGetsExactlyOneCell()
+        {
+            var layout = Build();
+            var seen = new System.Collections.Generic.HashSet<int>();
+            foreach (var row in layout.Lamp) foreach (var lamp in row) if (lamp >= 0) Assert.True(seen.Add(lamp), "lamp " + lamp + " twice");
+            Assert.Equal(132, seen.Count);
+        }
+
+        [Fact]
+        public void KeysSitWhereTheKeyboardExpectsThem()
+        {
+            var layout = Build();
+            Assert.Equal(new[] { 23, 23, 23, 23, 23, 23, 9, 9 }, layout.Columns);
+            Assert.Equal(0, layout.Lamp[0][1]);    // M6
+            Assert.Equal(1, layout.Lamp[0][2]);    // Esc
+            Assert.Equal(2, layout.Lamp[0][4]);    // F1
+            Assert.Equal(20, layout.Lamp[0][22]);  // last media key
+            Assert.Equal(64, layout.Lamp[2][22]);  // numpad +
+            Assert.Equal(78, layout.Lamp[3][15]);  // Enter
+            Assert.Equal(99, layout.Lamp[4][22]);  // numpad Enter
+            Assert.Equal(100, layout.Lamp[5][1]);  // M1
+            Assert.Equal(104, layout.Lamp[5][8]);  // Space
+            Assert.Equal(106, layout.Lamp[5][13]); // Fn
+            Assert.Equal(114, layout.Lamp[6][0]);  // left strip, top
+            Assert.Equal(131, layout.Lamp[7][0]);  // right strip, top
+        }
+
+        [Fact]
+        public void OtherKeyboardsKeepTheStandardPath()
+        {
+            Assert.Null(Build(0x0293));
+            Assert.False(RazerMatrixLayout.Supports(0x046D, 0x0287));
+        }
+    }
 }

@@ -63,6 +63,8 @@ namespace KeyboardMapper.Platform
         private List<KeyValuePair<int, int>> _slotId, _slotR, _slotG, _slotB, _slotI;
         private byte[] _frame;
         private bool _controlling;
+        private RazerMatrix _matrix;
+        private long _frames;
 
         public string Path { get; }
         public IReadOnlyList<Lamp> Lamps { get; private set; } = new List<Lamp>();
@@ -415,22 +417,39 @@ namespace KeyboardMapper.Platform
             return Send(_control, data);
         }
 
+        /// <summary>
+        /// For keyboards that describe their lights here but only show colours sent with their maker's command:
+        /// colours go out that way from now on. Returns false when this keyboard is not one of them.
+        /// </summary>
+        public bool UseVendorPath(string deviceKey)
+        {
+            if (_matrix != null) return true;
+            var id = DeviceIdentity.FromPath(Path);
+            var layout = RazerMatrixLayout.Build(id.VendorId, id.ProductId, Lamps.Select(l => l.X).ToList(), Lamps.Select(l => l.Y).ToList(), Lamps.Select(l => l.KeyUsage).ToList());
+            _matrix = RazerMatrix.Open(deviceKey, layout);
+            return _matrix != null;
+        }
+
+        public bool UsesVendorPath => _matrix != null;
+
         /// <summary>Takes the lights over from the keyboard's own effect. Nothing is stored in the keyboard.</summary>
         public bool BeginControl()
         {
             if (_controlling) return true;
+            if (_matrix != null) { _controlling = true; return true; }
             _controlling = SetAutonomous(false);
             return _controlling;
         }
 
         /// <summary>Repeats the take-over, in case the keyboard went back to its own effect meanwhile.</summary>
-        public bool RenewControl() => _controlling && SetAutonomous(false);
+        public bool RenewControl() => _controlling && (_matrix != null ? _matrix.ShowFrame() : SetAutonomous(false));
 
         /// <summary>Hands the lights back to the keyboard (its built-in effect or whatever its software chooses).</summary>
         public void EndControl()
         {
             if (!_controlling) return;
             _controlling = false;
+            if (_matrix != null) { _matrix.Release(); return; }
             try { SetAutonomous(true); } catch { }
         }
 
@@ -440,6 +459,7 @@ namespace KeyboardMapper.Platform
         public bool SetColors(Rgb[] colors)
         {
             if (!_controlling || _handle.IsInvalid || _handle.IsClosed) return false;
+            if (_matrix != null) return _matrix.SetColors(colors, _frames++ % 30 == 0);
             int total = Math.Min(colors.Length, Lamps.Count), slots = _slotId.Count;
             var countField = _multi.First(ULampCount);
             var flagsField = _multi.First(UFlags);
@@ -472,6 +492,7 @@ namespace KeyboardMapper.Platform
         public void Dispose()
         {
             EndControl();
+            _matrix?.Dispose();
             _handle.Dispose();
         }
     }
