@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.1] – 2026-12-25
+
+### Fixed
+- Macro keys that a keyboard reports on a channel Raw Input cannot deliver (seen on the Razer BlackWidow V4 macro column) were invisible. Every such channel of every keyboard is now read directly, so "Find extra keys" sees them and they can be given a function.
+
 ## [0.1.0] – 2026-12-25
 
 ### Added

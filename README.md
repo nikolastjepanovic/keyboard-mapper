@@ -57,7 +57,7 @@ No installation. Settings and keyboard profiles are stored in the `data` folder 
 Every release lists the **SHA-256** hash of each file (also in `SHA256SUMS.txt`) and links to a **VirusTotal** scan of the exact files; see [virustotal/README.md](virustotal/README.md).
 
 ```powershell
-Get-FileHash .\keyboard-mapper-0.1.0-portable.zip -Algorithm SHA256
+Get-FileHash .\keyboard-mapper-0.1.1-portable.zip -Algorithm SHA256
 ```
 
 ## Features
@@ -104,7 +104,8 @@ Everything is only active while keyboard-mapper is running. Nothing is written i
 keyboard-mapper deliberately uses no driver, and that sets some honest limits:
 
 - **Keys handled inside the keyboard are invisible.** The Fn key and most Fn combinations never reach Windows and cannot be seen or remapped by any program.
-- **Media and vendor keys can get a function added, but the original cannot be blocked.** Volume up still changes the volume.
+- **Media, macro and vendor keys can get a function added, but the original cannot be blocked.** Volume up still changes the volume, and a macro key still does what the brand program assigned to it; set the key to *nothing* there.
+- **Some macro keys only talk while the brand program runs.** A few keyboards send their macro keys only after their own program switched them into its mode. Without it those keys send nothing at all.
 - **Lighting needs HID LampArray.** There is no support for private brand protocols.
 - **Someone else may own the lights.** If Windows Dynamic Lighting (Settings → Personalisation → Dynamic Lighting) or the brand program is controlling the keyboard, colours can flicker or be overridden; switch that off for the keyboard. The Lighting page warns about it.
 - **Ctrl + Alt + Del and the secure desktop** belong to Windows and cannot be changed.
@@ -137,7 +138,7 @@ The app is `src\App\bin\Release\net48\keyboard-mapper.exe`. `scripts\build-relea
 
 **The keyboard is hard to use after a mapping.** Press `Ctrl + Alt + Shift + F12` to pause remapping, then reset the key.
 
-**A key does nothing in "Find extra keys".** It is handled inside the keyboard, or by the manufacturer's software only. If that software can assign a normal key to it, assign an unused one (F13–F24) and press it again.
+**A key does nothing in "Find extra keys".** It is handled inside the keyboard, or the keyboard sends it only while the manufacturer's program is running (try with that program open and the key set to nothing there). If that software can assign a normal key to it, assign an unused one (F13–F24) and press it again.
 
 **My mouse is not in the list – good. But how does it know?** Many mice also report a keyboard to Windows. keyboard-mapper leaves a device out when it calls itself a mouse, or when the mouse is its first USB interface and the keyboard comes later. A line under the list says which devices were left out; **It is a keyboard – show it** lists one for good.
 

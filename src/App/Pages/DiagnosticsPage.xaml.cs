@@ -28,6 +28,7 @@ namespace KeyboardMapper.App.Pages
             sb.AppendLine("Input hooks: " + (engine.HooksInstalled ? "installed" : "NOT installed – remapping unavailable"));
             sb.AppendLine("Remapping: " + (!_app.Settings.RemappingEnabled ? "switched off" : engine.Paused ? "paused" : "on") + ", " + _app.MappedKeyCount + " key(s) remapped");
             sb.AppendLine("Device matching: " + engine.DescribeCorrelation());
+            sb.AppendLine("Extra key channels read directly: " + engine.DirectChannels);
             sb.AppendLine("Lighting: " + (_app.Settings.LightingEnabled ? "allowed" : "switched off in Settings") +
                           (KeyboardMapper.Platform.KeyboardInfo.WindowsDynamicLightingOn ? "; Windows Dynamic Lighting is ON (it may overrule keyboard-mapper)" : "; Windows Dynamic Lighting is off"));
             sb.AppendLine();

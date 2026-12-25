@@ -6,7 +6,7 @@
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
     <Deterministic>true</Deterministic>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Product>keyboard-mapper</Product>
     <Company>Nikola Stjepanovic</Company>
     <Authors>Nikola Stjepanovic</Authors>

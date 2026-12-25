@@ -19,8 +19,10 @@ Write-Host "keyboard-mapper $version" -ForegroundColor Cyan
 
 $dist = Join-Path $root 'dist'
 $stage = Join-Path $dist "keyboard-mapper-$version"
-if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
-New-Item -ItemType Directory -Path $stage | Out-Null
+# Only this version's own output is replaced: an extracted copy in dist may be running.
+$zip = Join-Path $dist "keyboard-mapper-$version-portable.zip"
+foreach ($old in $stage, $zip) { if (Test-Path $old) { Remove-Item $old -Recurse -Force } }
+New-Item -ItemType Directory -Path $stage -Force | Out-Null
 
 Write-Host 'Building…'
 dotnet build keyboard-mapper.sln -c Release -nologo -v q
@@ -46,7 +48,6 @@ Copy-Item (Join-Path $root 'README.md') (Join-Path $stage 'README.md')
 
 # Portable ZIP: includes portable.txt so settings stay next to the exe.
 Set-Content -Path (Join-Path $stage 'portable.txt') -Encoding ascii -Value 'This file makes keyboard-mapper store its settings in the "data" folder next to the exe. Delete it to use %APPDATA%\keyboard-mapper instead.'
-$zip = Join-Path $dist "keyboard-mapper-$version-portable.zip"
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
 Remove-Item $stage -Recurse -Force
 Write-Host "Portable: $zip"

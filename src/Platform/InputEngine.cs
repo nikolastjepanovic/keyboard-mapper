@@ -32,6 +32,7 @@ namespace KeyboardMapper.Platform
     {
         private const int MsgRefresh = NativeMethods.WM_APP + 1;
         private const int MsgQuit = NativeMethods.WM_APP + 2;
+        private const int MsgHidReport = NativeMethods.WM_APP + 3;
         private static readonly UIntPtr TimerPending = (UIntPtr)1, TimerDevices = (UIntPtr)2;
         private const int PendingTimeoutMs = 40, RecentRawMs = 150;
         public const string InjectedTestDevice = "TEST_INJECTED";
@@ -126,7 +127,10 @@ namespace KeyboardMapper.Platform
         private readonly List<PendingEvent> _pending = new List<PendingEvent>();
         private readonly List<RecentRaw> _recentRaw = new List<RecentRaw>();
         private readonly Dictionary<IntPtr, KeyAction> _activeHid = new Dictionary<IntPtr, KeyAction>();
-        private readonly HashSet<uint> _registeredUsages = new HashSet<uint>();
+        private readonly HashSet<uint> _registeredUsages = new HashSet<uint>(), _failedUsages = new HashSet<uint>();
+        private readonly Dictionary<string, HidReader> _readers = new Dictionary<string, HidReader>(StringComparer.OrdinalIgnoreCase);
+        private readonly System.Collections.Concurrent.ConcurrentQueue<KeyValuePair<HidReader, byte[]>> _hidQueue =
+            new System.Collections.Concurrent.ConcurrentQueue<KeyValuePair<HidReader, byte[]>>();
         private Thread _thread;
         private EngineWindow _window;
         private NativeMethods.HookProc _keyProc;
@@ -218,6 +222,8 @@ namespace KeyboardMapper.Platform
             {
                 if (_acceptInjected) Log.Write("Test mode summary: " + DescribeCorrelation());
                 ReleaseEverything();
+                foreach (var reader in _readers.Values) reader.Dispose();
+                _readers.Clear();
                 if (_keyHook != IntPtr.Zero) NativeMethods.UnhookWindowsHookEx(_keyHook);
                 _keyHook = IntPtr.Zero;
                 try { _window?.DestroyHandle(); } catch { }
@@ -255,6 +261,7 @@ namespace KeyboardMapper.Platform
             _deviceKeys = new HashSet<string>(devices.Select(d => d.Key), StringComparer.OrdinalIgnoreCase);
             _devices = devices;
             RegisterRawInput(devices);
+            SyncReaders(devices);
             DevicesChanged?.Invoke();
         }
 
@@ -282,9 +289,47 @@ namespace KeyboardMapper.Platform
             foreach (var usage in fresh)
             {
                 if (NativeMethods.RegisterRawInputDevices(new[] { make(usage) }, 1, size)) _registeredUsages.Add(usage);
-                else Log.Write("Raw input registration failed for usage 0x" + usage.ToString("X8") + " (error " + Marshal.GetLastWin32Error() + ")");
+                else if (_failedUsages.Add(usage)) Log.Write("Raw input registration failed for usage 0x" + usage.ToString("X8") + " (error " + Marshal.GetLastWin32Error() + "); it is read directly instead.");
             }
         }
+
+        /// <summary>
+        /// Every channel of every keyboard is listened to, whatever the brand. Raw Input covers most of them; a channel it
+        /// cannot deliver (top-level usage 0, or a registration Windows refused) is read directly instead. Macro keys of
+        /// several brands arrive on such channels.
+        /// </summary>
+        private void SyncReaders(List<KeyboardDevice> devices)
+        {
+            var wanted = new Dictionary<string, KeyValuePair<DeviceInterface, string>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var d in devices)
+                foreach (var itf in d.Interfaces)
+                    if (itf.Kind == InterfaceKind.Hid && itf.UsagePage != 0 && itf.UsagePage != 0x0D &&
+                        (itf.Usage == 0 || _failedUsages.Contains((uint)(itf.UsagePage << 16 | itf.Usage))) &&
+                        itf.UsagePage != LampArrayDevice.UsagePage && !string.IsNullOrEmpty(itf.Path))
+                        wanted[itf.Path] = new KeyValuePair<DeviceInterface, string>(itf, d.Key);
+
+            foreach (var path in _readers.Keys.Where(p => !wanted.ContainsKey(p)).ToList())
+            {
+                _readers[path].Dispose();
+                _readers.Remove(path);
+            }
+            foreach (var w in wanted)
+            {
+                if (_readers.ContainsKey(w.Key)) continue;
+                var window = _window;
+                var reader = HidReader.Open(w.Value.Key, w.Value.Value, (r, bytes) =>
+                {
+                    _hidQueue.Enqueue(new KeyValuePair<HidReader, byte[]>(r, bytes));
+                    if (window != null) NativeMethods.PostMessage(window.Handle, MsgHidReport, IntPtr.Zero, IntPtr.Zero);
+                });
+                if (reader == null) continue;
+                _readers[w.Key] = reader;
+                Log.Write("Reading channel page 0x" + reader.UsagePage.ToString("X4") + " usage 0x" + reader.Usage.ToString("X2") + " of " + reader.DeviceKey + " directly.");
+            }
+        }
+
+        /// <summary>How many extra channels are read directly (shown in Diagnostics).</summary>
+        public int DirectChannels => _readers.Count;
 
         private string KeyForHandle(IntPtr handle)
         {
@@ -319,6 +364,12 @@ namespace KeyboardMapper.Platform
                     break;
                 case MsgRefresh:
                     RefreshDevices();
+                    break;
+                case MsgHidReport:
+                    KeyValuePair<HidReader, byte[]> item;
+                    while (_hidQueue.TryDequeue(out item))
+                        if (_deviceKeys.Contains(item.Key.DeviceKey))
+                            OnHidReport(item.Key.Source, item.Key.DeviceKey, item.Key.UsagePage, item.Key.Usage, item.Value, item.Value.Length);
                     break;
                 case MsgQuit:
                     Application.ExitThread();
@@ -383,26 +434,31 @@ namespace KeyboardMapper.Platform
             for (int r = 0; r < count; r++)
             {
                 Marshal.Copy(_buffer + data + 8 + r * reportSize, bytes, 0, reportSize);
-                // First byte is the report id; a report whose payload is all zero means "everything released".
-                bool idle = true;
-                for (int i = 1; i < reportSize; i++) if (bytes[i] != 0) { idle = false; break; }
-                var signal = Signal.Hid(page, usage, bytes, 0, reportSize);
-
-                KeyAction active;
-                if (_activeHid.TryGetValue(device, out active))
-                {
-                    InputSender.Release(active);
-                    _activeHid.Remove(device);
-                }
-                if (idle) continue;
-
-                Input?.Invoke(new InputEvent { DeviceKey = key, Signal = signal, Down = true });
-                if (_learnMode || _paused) continue;
-                var action = _table.Lookup(key, signal.Id);
-                if (action == null || action.Kind == ActionKind.Disabled) continue;
-                InputSender.Press(action);
-                _activeHid[device] = action;
+                OnHidReport(device, key, page, usage, bytes, reportSize);
             }
+        }
+
+        private void OnHidReport(IntPtr device, string key, int page, int usage, byte[] bytes, int reportSize)
+        {
+            // First byte is the report id; a report whose payload is all zero means "everything released".
+            bool idle = true;
+            for (int i = 1; i < reportSize; i++) if (bytes[i] != 0) { idle = false; break; }
+            var signal = Signal.Hid(page, usage, bytes, 0, reportSize);
+
+            KeyAction active;
+            if (_activeHid.TryGetValue(device, out active))
+            {
+                InputSender.Release(active);
+                _activeHid.Remove(device);
+            }
+            if (idle) return;
+
+            Input?.Invoke(new InputEvent { DeviceKey = key, Signal = signal, Down = true });
+            if (_learnMode || _paused) return;
+            var action = _table.Lookup(key, signal.Id);
+            if (action == null || action.Kind == ActionKind.Disabled) return;
+            InputSender.Press(action);
+            _activeHid[device] = action;
         }
 
         // ───────────────────────── correlation ─────────────────────────
