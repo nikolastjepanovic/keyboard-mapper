@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] – 2026-12-26
+
+### Added
+- **Sequences**: a new page for building your own light shows on a timeline. A sequence has tracks with clips; each clip lights the lights you pick, from one moment to another, as a solid colour, a fade between two colours, blinking, pulsing, twinkling, a travelling band of light or a travelling rainbow, with optional fade-in and fade-out. Upper tracks cover lower ones, and sequences play on top of the effect and the painted keys of the Lighting page.
+- **Rules** say when a sequence plays: all the time, once when a chosen key is pressed (macro keys included), while Caps Lock, Num Lock or Scroll Lock is on, or after nothing was typed for a number of seconds.
+- Live preview while editing, on the picture and on the keyboard, with play, pause and a playhead you can drag.
+- Sequences can be exported to a file and imported again.
+
 ## [0.1.1] – 2026-12-25
 
 ### Added

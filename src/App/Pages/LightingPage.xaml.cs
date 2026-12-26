@@ -170,7 +170,7 @@ namespace KeyboardMapper.App.Pages
             return d > 180 ? 360 - d : d;
         }
 
-        private static Brush BrushOf(Rgb c) => new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B));
+        internal static Brush BrushOf(Rgb c) => new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B));
 
         private void UpdateControls(LightingConfig config)
         {
@@ -229,7 +229,7 @@ namespace KeyboardMapper.App.Pages
             PaletteHint.Visibility = single ? Visibility.Collapsed : Visibility.Visible;
         }
 
-        private static bool PickColor(Rgb start, out Rgb picked)
+        internal static bool PickColor(Rgb start, out Rgb picked)
         {
             picked = start;
             using (var dialog = new System.Windows.Forms.ColorDialog { FullOpen = true, AnyColor = true, Color = System.Drawing.Color.FromArgb(start.R, start.G, start.B) })

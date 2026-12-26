@@ -39,6 +39,7 @@
                 <StackPanel>
                     <RadioButton x:Name="NavKeyboards" Style="{StaticResource NavButton}" Content="Keyboards" IsChecked="True" Checked="Nav_Checked" GroupName="nav" />
                     <RadioButton x:Name="NavLighting" Style="{StaticResource NavButton}" Content="Lighting" Checked="Nav_Checked" GroupName="nav" />
+                    <RadioButton x:Name="NavSequences" Style="{StaticResource NavButton}" Content="Sequences" Checked="Nav_Checked" GroupName="nav" />
                     <RadioButton x:Name="NavDiagnostics" Style="{StaticResource NavButton}" Content="Diagnostics" Checked="Nav_Checked" GroupName="nav" />
                     <RadioButton x:Name="NavSettings" Style="{StaticResource NavButton}" Content="Settings &amp; about" Checked="Nav_Checked" GroupName="nav" />
                 </StackPanel>

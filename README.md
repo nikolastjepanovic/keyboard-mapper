@@ -13,7 +13,7 @@ Free and open source · Windows 7 SP1, 8.1, 10 & 11 · Any brand of keyboard · 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%207%20%7C%208.1%20%7C%2010%20%7C%2011-0078D6)
 
-**[Download](#download)** · [Features](#features) · [Lighting](#lighting) · [How it works](#how-it-works) · [Limits](#limits) · [Build](#build) · [FAQ](#faq)
+**[Download](#download)** · [Features](#features) · [Lighting](#lighting) · [Sequences](#sequences) · [How it works](#how-it-works) · [Limits](#limits) · [Build](#build) · [FAQ](#faq)
 
 <img src="docs/images/keyboards.png" width="820" alt="keyboard-mapper – Keyboards page" />
 
@@ -57,7 +57,7 @@ No installation. Settings and keyboard profiles are stored in the `data` folder 
 Every release lists the **SHA-256** hash of each file (also in `SHA256SUMS.txt`) and links to a **VirusTotal** scan of the exact files; see [virustotal/README.md](virustotal/README.md).
 
 ```powershell
-Get-FileHash .\keyboard-mapper-0.1.1-portable.zip -Algorithm SHA256
+Get-FileHash .\keyboard-mapper-0.2.0-portable.zip -Algorithm SHA256
 ```
 
 ## Features
@@ -71,6 +71,7 @@ Get-FileHash .\keyboard-mapper-0.1.1-portable.zip -Algorithm SHA256
 | 🧭 **Find extra keys** | Macro and media keys that are not on the picture? Click **Find extra keys…**, press them, name them and choose what they do. Razer macro keys (M1, M2…) work without Razer Synapse once you tick *Switch on the macro keys of Razer keyboards* in Settings. |
 | 🧩 **Per-keyboard profiles** | Mappings belong to one keyboard model. A second keyboard is not affected. Profiles are remembered while the keyboard is unplugged. |
 | 💡 **Per-key lighting** | Paint single keys, pick an effect, add a reaction to typing, all at once. See [Lighting](#lighting). |
+| 🎬 **Your own light shows** | Build sequences on a timeline, like in a video editor, and set rules for when each one plays. See [Sequences](#sequences). |
 | ⏸️ **Emergency pause** | `Ctrl + Alt + Shift + F12` pauses and resumes all remapping, also when a mapping went wrong. It cannot be remapped away. |
 | 🌗 **Light & dark mode** | Follows the Windows theme automatically, or pick one in Settings. |
 | 🧷 **System tray** | Keeps running in the notification area; optional start with Windows. |
@@ -90,6 +91,20 @@ The picture shows the lights where they really are on your keyboard, because the
 **Which keyboards?** Lighting works on keyboards that support the open **HID LampArray** standard, which Windows 11 calls *Dynamic Lighting*. Many current keyboards from Razer, Logitech, ASUS, SteelSeries, HyperX, Keychron and others do; the [list from Microsoft](https://learn.microsoft.com/windows/uwp/devices-sensors/dynamic-lighting-devices) grows steadily. keyboard-mapper talks to that standard directly, so it also works on Windows 10 and needs no brand software. Keyboards that only speak their maker's private protocol show no lighting page; key remapping works on them all the same. One exception is built in: the Razer BlackWidow V4 announces the standard but only shows colours sent with Razer's own command, so keyboard-mapper uses that command for it.
 
 Lighting is off until you switch it on for a keyboard. When keyboard-mapper exits or you switch it off, the keyboard goes back to its own lighting.
+
+## Sequences
+
+<img src="docs/images/sequences.jpg" width="820" alt="keyboard-mapper – Sequences page with the timeline" />
+
+When the ready-made effects are not enough, build your own light show on the **Sequences** page. It works like a small video editor:
+
+- **A timeline** of a length you choose (say 6 seconds). It has tracks, and on each track you place **clips**: blocks that run from one moment to another. Drag a clip to move it, drag its ends to change its length.
+- **Each clip says which lights, when and what.** Pick the lights by dragging over the picture of the keyboard (or take the whole keyboard, only the keys or only the edge lights), then choose what they do: solid colour, fade from one colour into another, blink, pulse, twinkle, a travelling band of light or a travelling rainbow. Every clip can fade in and out.
+- **Tracks are layers.** An upper track covers the ones below it, and everything sits on top of the effect and the painted keys from the Lighting page, so a sequence only has to describe what changes.
+- **Rules decide when a sequence plays:** all the time, once when you press a certain key (macro keys included), while Caps Lock, Num Lock or Scroll Lock is on, or after you have not typed for a number of seconds.
+- **You see it while you build it**, on the picture and on the keyboard itself, and you can play it or stop at any moment of the timeline.
+
+Sequences are saved with the profile of the keyboard. **Export…** writes one to a file and **Import…** loads it again, also on another computer; the lights a clip uses are stored by their number on that keyboard model, so a sequence fits best on the same model.
 
 ## How it works
 

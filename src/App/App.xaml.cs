@@ -92,7 +92,7 @@ namespace KeyboardMapper.App
             Engine.PausedChanged += () => Dispatcher.BeginInvoke(new Action(RaiseStateChanged));
             Lighting = new LightingEngine();
             Lighting.Changed += () => Dispatcher.BeginInvoke(new Action(RaiseStateChanged));
-            Engine.Input += e => { if (e.Down && e.Signal.Kind == SignalKind.Key) Lighting.KeyPressed(e.DeviceKey, e.Signal.Code); };
+            Engine.Input += e => { if (e.Down) Lighting.SignalPressed(e.DeviceKey, e.Signal); };
             ApplyMappings();
             Engine.Start();
             Lighting.Start();

@@ -18,6 +18,7 @@ namespace KeyboardMapper.App
         private readonly App _app = (App)Application.Current;
         private KeyboardsPage _keyboards;
         private LightingPage _lighting;
+        private SequencesPage _sequences;
         private DiagnosticsPage _diagnostics;
         private SettingsPage _settings;
         private bool _closeHintShown;
@@ -59,6 +60,7 @@ namespace KeyboardMapper.App
             if (string.Equals(page, "diagnostics", StringComparison.OrdinalIgnoreCase)) NavDiagnostics.IsChecked = true;
             else if (string.Equals(page, "settings", StringComparison.OrdinalIgnoreCase)) NavSettings.IsChecked = true;
             else if (string.Equals(page, "lighting", StringComparison.OrdinalIgnoreCase)) NavLighting.IsChecked = true;
+            else if (string.Equals(page, "sequences", StringComparison.OrdinalIgnoreCase)) NavSequences.IsChecked = true;
             else NavKeyboards.IsChecked = true;
         }
 
@@ -74,6 +76,7 @@ namespace KeyboardMapper.App
             if (nav == NavDiagnostics) page = _diagnostics ?? (_diagnostics = new DiagnosticsPage());
             else if (nav == NavSettings) page = _settings ?? (_settings = new SettingsPage());
             else if (nav == NavLighting) page = _lighting ?? (_lighting = new LightingPage());
+            else if (nav == NavSequences) page = _sequences ?? (_sequences = new SequencesPage());
             else page = _keyboards ?? (_keyboards = new KeyboardsPage());
             PageHost.Content = page;
             (page as IPage)?.RefreshView();

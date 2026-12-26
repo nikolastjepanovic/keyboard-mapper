@@ -104,8 +104,12 @@ namespace KeyboardMapper.Platform
             public List<LampPoint> Points = new List<LampPoint>();
             public Dictionary<int, int> LampByCode = new Dictionary<int, int>();
             public List<LampHit> Hits = new List<LampHit>();
+            public List<SequencePlay> Triggered = new List<SequencePlay>();
+            public List<SequencePlay> Plays = new List<SequencePlay>();
+            public SequencePlay Audition;
             public Rgb[] Frame = new Rgb[0], Sent;
             public long LastSendMs = -100000;
+            public int PlayCount;
             public bool Dirty = true;
         }
 
@@ -116,6 +120,7 @@ namespace KeyboardMapper.Platform
         private readonly AutoResetEvent _wake = new AutoResetEvent(false);
         private Thread _thread;
         private volatile bool _disposed, _enabled = true;
+        private double _lastKeySeconds;
 
         /// <summary>A keyboard's lighting information became available or changed. Raised on the lighting thread.</summary>
         public event Action Changed;
@@ -150,6 +155,7 @@ namespace KeyboardMapper.Platform
                         _entries[d.Key] = e = new Entry { Key = d.Key, Path = d.LightingPath };
                     }
                     e.Config = (configFor(d) ?? new LightingConfig()).Clone();
+                    e.Triggered.Clear();
                     e.Dirty = true;
                 }
                 foreach (var gone in _entries.Keys.Where(k => !present.Contains(k)).ToList())
@@ -169,6 +175,7 @@ namespace KeyboardMapper.Platform
                 Entry e;
                 if (deviceKey == null || !_entries.TryGetValue(deviceKey, out e)) return;
                 e.Config = config.Clone();
+                e.Triggered.Clear(); // they point into the previous copy
                 e.Dirty = true;
             }
             _wake.Set();
@@ -197,9 +204,102 @@ namespace KeyboardMapper.Platform
                 Entry e;
                 if (deviceKey == null || !_entries.TryGetValue(deviceKey, out e) || e.Device == null) return null;
                 var frame = new Rgb[e.Points.Count];
-                LightingRenderer.Render(config ?? e.Config, e.Points, _clock.Elapsed.TotalSeconds, e.Hits, frame);
+                double now = _clock.Elapsed.TotalSeconds;
+                var plays = new List<SequencePlay>();
+                BuildPlays(e, config ?? e.Config, now, plays);
+                LightingRenderer.Render(config ?? e.Config, e.Points, now, e.Hits, plays, frame);
                 return frame;
             }
+        }
+
+        /// <summary>
+        /// Shows one sequence instead of what the rules would play, for editing: running from <paramref name="position"/>
+        /// or standing still there. Pass null to go back to the rules.
+        /// </summary>
+        public void SetAudition(string deviceKey, LightSequence sequence, double position, bool playing)
+        {
+            lock (_gate)
+            {
+                Entry e;
+                if (deviceKey == null || !_entries.TryGetValue(deviceKey, out e)) return;
+                if (sequence == null) e.Audition = default(SequencePlay);
+                else if (playing) e.Audition = new SequencePlay(sequence.Clone(), _clock.Elapsed.TotalSeconds - Math.Max(0, position), false);
+                else e.Audition = SequencePlay.Frozen(sequence.Clone(), position);
+                e.Dirty = true;
+            }
+            _wake.Set();
+        }
+
+        /// <summary>Where the sequence being edited is right now, in seconds; negative when none is shown.</summary>
+        public double AuditionPosition(string deviceKey)
+        {
+            lock (_gate)
+            {
+                Entry e;
+                if (deviceKey == null || !_entries.TryGetValue(deviceKey, out e)) return -1;
+                return e.Audition.Position(_clock.Elapsed.TotalSeconds);
+            }
+        }
+
+        private static bool LockOn(RuleTrigger trigger)
+        {
+            int vk = trigger == RuleTrigger.CapsLock ? 0x14 : trigger == RuleTrigger.NumLock ? 0x90 : 0x91;
+            return (NativeMethods.GetKeyState(vk) & 1) != 0;
+        }
+
+        /// <summary>Works out which sequences run right now. Call with the gate held.</summary>
+        private void BuildPlays(Entry e, LightingConfig config, double now, List<SequencePlay> plays)
+        {
+            plays.Clear();
+            if (e.Audition.Sequence != null) { plays.Add(e.Audition); return; }
+            for (int i = e.Triggered.Count - 1; i >= 0; i--) // the newest press on top
+                if (e.Triggered[i].Position(now) >= 0) plays.Add(e.Triggered[i]);
+            foreach (var rule in config.Rules)
+            {
+                if (rule.Trigger == RuleTrigger.KeyPressed) continue;
+                var sequence = config.FindSequence(rule.SequenceId);
+                if (sequence == null) continue;
+                double started = 0;
+                if (rule.Trigger == RuleTrigger.Idle)
+                {
+                    started = _lastKeySeconds + rule.Seconds;
+                    if (now < started) continue;
+                }
+                else if (rule.Trigger != RuleTrigger.Always && !LockOn(rule.Trigger)) continue;
+                plays.Add(new SequencePlay(sequence, started, false));
+            }
+        }
+
+        /// <summary>A key of a keyboard went down; feeds the reactive layer and the rules. Safe to call from any thread.</summary>
+        public void SignalPressed(string deviceKey, Signal signal)
+        {
+            if (signal == null) return;
+            bool wake = false;
+            lock (_gate)
+            {
+                double now = _clock.Elapsed.TotalSeconds;
+                // Sequences that wait for a pause in typing stop on every keyboard.
+                bool wasIdle = _entries.Values.Any(x => x.Config.Rules.Any(r => r.Trigger == RuleTrigger.Idle && now - _lastKeySeconds >= r.Seconds));
+                _lastKeySeconds = now;
+                wake = wasIdle;
+                Entry e;
+                if (deviceKey != null && _entries.TryGetValue(deviceKey, out e))
+                {
+                    string id = signal.Id;
+                    foreach (var rule in e.Config.Rules)
+                    {
+                        if (rule.Trigger != RuleTrigger.KeyPressed || rule.Key != id) continue;
+                        var sequence = e.Config.FindSequence(rule.SequenceId);
+                        if (sequence == null) continue;
+                        e.Triggered.RemoveAll(p => p.Sequence == sequence); // pressing again starts it over
+                        if (e.Triggered.Count > 32) e.Triggered.RemoveRange(0, 16);
+                        e.Triggered.Add(new SequencePlay(sequence, now, true));
+                        wake = true;
+                    }
+                }
+            }
+            if (wake) _wake.Set();
+            if (signal.Kind == SignalKind.Key) KeyPressed(deviceKey, signal.Code);
         }
 
         /// <summary>A key went down on a keyboard; feeds the reactive layer. Safe to call from any thread.</summary>
@@ -300,7 +400,11 @@ namespace KeyboardMapper.Platform
                 e.Dirty = false;
                 e.Hits.RemoveAll(h => now - h.Time > LightingRenderer.RippleSeconds);
                 hitsActive = e.Hits.Count > 0 && config.Reactive != ReactiveMode.None;
+                e.Triggered.RemoveAll(p => p.Position(now) < 0);
+                BuildPlays(e, config, now, e.Plays);
             }
+            // Lock keys and pauses in typing are looked at a few times a second while a rule waits for them.
+            bool watching = config.Rules.Any(r => r.Trigger != RuleTrigger.Always && r.Trigger != RuleTrigger.KeyPressed);
 
             bool want = _enabled && config.Enabled;
             if (!want)
@@ -317,7 +421,10 @@ namespace KeyboardMapper.Platform
 
             int interval = Math.Max(33, (e.Device.MinUpdateIntervalMicroseconds + 999) / 1000);
             long nowMs = _clock.ElapsedMilliseconds;
-            bool animated = LightingRenderer.IsAnimated(config) || hitsActive;
+            bool playing = e.Plays.Count > 0 && !(e.Plays.Count == 1 && e.Plays[0].FrozenAt >= 0);
+            bool animated = LightingRenderer.IsAnimated(config) || hitsActive || playing;
+            // The last picture of a sequence that just ended has to be wiped once.
+            if (e.Plays.Count != e.PlayCount) { dirty = true; e.PlayCount = e.Plays.Count; }
             // A still picture is repeated now and then, in case something else changed the lights meanwhile; much more
             // often while Windows Dynamic Lighting also writes to this keyboard, so its colour does not stay.
             if (nowMs - e.SharedCheckMs > 5000)
@@ -325,7 +432,7 @@ namespace KeyboardMapper.Platform
                 e.Shared = KeyboardInfo.WindowsDynamicLightingOnFor(e.Path);
                 e.SharedCheckMs = nowMs;
             }
-            int still = e.Shared ? 250 : 1500;
+            int still = e.Shared ? 250 : watching ? 150 : 1500;
             if (!dirty && !animated && nowMs - e.LastSendMs < still) return (int)Math.Max(1, still - (nowMs - e.LastSendMs));
             if (nowMs - e.LastSendMs < interval)
             {
@@ -340,7 +447,7 @@ namespace KeyboardMapper.Platform
                 e.Device.RenewControl();
                 e.ControlMs = nowMs;
             }
-            lock (_gate) LightingRenderer.Render(config, e.Points, now, e.Hits, e.Frame);
+            lock (_gate) LightingRenderer.Render(config, e.Points, now, e.Hits, e.Plays, e.Frame);
             if (!e.Device.SetColors(e.Frame)) { Fail(e, "The keyboard stopped answering lighting commands."); changed = true; return 1000; }
             e.LastSendMs = _clock.ElapsedMilliseconds;
             return animated ? interval : still;

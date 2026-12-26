@@ -161,6 +161,9 @@ namespace KeyboardMapper.Platform
         [DllImport("user32.dll", SetLastError = true)]
         public static extern uint SendInput(uint count, [In] INPUT[] inputs, int size);
 
+        [DllImport("user32.dll")]
+        public static extern short GetKeyState(int virtualKey);
+
         [DllImport("user32.dll", EntryPoint = "MapVirtualKeyW")]
         public static extern uint MapVirtualKey(uint code, uint mapType);
 

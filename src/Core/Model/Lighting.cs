@@ -119,15 +119,25 @@ namespace KeyboardMapper.Core.Model
         public Rgb ReactiveColor { get; set; } = Rgb.White;
         /// <summary>Colours painted on single lamps (lamp index → colour). They win over the base effect.</summary>
         public Dictionary<int, Rgb> KeyColors { get; private set; } = new Dictionary<int, Rgb>();
+        /// <summary>Light shows the user built on a timeline.</summary>
+        public List<LightSequence> Sequences { get; private set; } = new List<LightSequence>();
+        /// <summary>When each sequence plays. Sequences run on top of the effect and of painted keys.</summary>
+        public List<LightRule> Rules { get; private set; } = new List<LightRule>();
+
+        public const int MaxSequences = 64, MaxRules = 64;
+
+        public LightSequence FindSequence(string id) => id == null ? null : Sequences.FirstOrDefault(q => q.Id == id);
 
         public bool IsPristine => !Enabled && Effect == LightEffect.Static && Colors.Count == 1 && Colors[0].Equals(new Rgb(0x2F, 0x7B, 0xF5)) &&
-                                  Brightness == 100 && Speed == 50 && Angle == 0 && Reactive == ReactiveMode.None && KeyColors.Count == 0;
+                                  Brightness == 100 && Speed == 50 && Angle == 0 && Reactive == ReactiveMode.None && KeyColors.Count == 0 && Sequences.Count == 0 && Rules.Count == 0;
 
         public LightingConfig Clone()
         {
             var c = (LightingConfig)MemberwiseClone();
             c.Colors = new List<Rgb>(Colors);
             c.KeyColors = new Dictionary<int, Rgb>(KeyColors);
+            c.Sequences = Sequences.Select(q => q.Clone()).ToList();
+            c.Rules = Rules.Select(r => r.Clone()).ToList();
             return c;
         }
 
@@ -148,6 +158,8 @@ namespace KeyboardMapper.Core.Model
                 foreach (var p in KeyColors.OrderBy(p => p.Key)) keys[p.Key.ToString(CultureInfo.InvariantCulture)] = p.Value.ToHex();
                 o["keyColors"] = keys;
             }
+            if (Sequences.Count > 0) o["sequences"] = Sequences.Select(q => (object)q.ToJson()).ToList();
+            if (Rules.Count > 0) o["rules"] = Rules.Select(r => (object)r.ToJson()).ToList();
             return o;
         }
 
@@ -181,6 +193,15 @@ namespace KeyboardMapper.Core.Model
                     if (int.TryParse(p.Key, NumberStyles.Integer, CultureInfo.InvariantCulture, out index) && index >= 0 && index < 4096 &&
                         Rgb.TryParse(p.Value as string, out rgb)) c.KeyColors[index] = rgb;
                 }
+            foreach (var item in o.GetArray("sequences") ?? new List<object>())
+                if (item is JsonObject && c.Sequences.Count < MaxSequences)
+                {
+                    var q = LightSequence.FromJson((JsonObject)item);
+                    if (c.FindSequence(q.Id) != null) q.Id = LightSequence.NewId();
+                    c.Sequences.Add(q);
+                }
+            foreach (var item in o.GetArray("rules") ?? new List<object>())
+                if (item is JsonObject && c.Rules.Count < MaxRules) c.Rules.Add(LightRule.FromJson((JsonObject)item));
             return c;
         }
     }
@@ -241,7 +262,11 @@ namespace KeyboardMapper.Core.Model
             return h;
         }
 
-        public static void Render(LightingConfig c, IList<LampPoint> lamps, double time, IList<LampHit> hits, Rgb[] output)
+        public static void Render(LightingConfig c, IList<LampPoint> lamps, double time, IList<LampHit> hits, Rgb[] output) =>
+            Render(c, lamps, time, hits, null, output);
+
+        /// <summary>Layers, bottom to top: base effect, painted keys, running sequences, the reaction to typing; then brightness.</summary>
+        public static void Render(LightingConfig c, IList<LampPoint> lamps, double time, IList<LampHit> hits, IList<SequencePlay> plays, Rgb[] output)
         {
             int count = Math.Min(lamps.Count, output.Length);
             double period = Period(c.Speed);
@@ -297,6 +322,8 @@ namespace KeyboardMapper.Core.Model
                 if (c.KeyColors.TryGetValue(i, out own)) color = own;
                 output[i] = color;
             }
+
+            SequenceRenderer.Render(plays, lamps, time, output);
 
             if (c.Reactive != ReactiveMode.None && hits != null)
             {
