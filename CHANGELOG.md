@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.1] – 2026-12-26
+
+### Added
+- Brightness of single keys: on the Lighting page, tick *Paint brightness instead of colour*, choose a percentage and drag over the keys. It applies to whatever the key shows (effect, painted colour, sequences) on top of the overall brightness.
+- More settings on every clip of a sequence: brightness at the start and at the end (it changes in between), opacity, how transitions run (steady, smooth, gentle start, gentle end), how the clip mixes with what is below (covers, adds light, darkens or tints), the width of the travelling band, the on-share of a blink and how many lights twinkle.
+
 ## [0.2.0] – 2026-12-26
 
 ### Added

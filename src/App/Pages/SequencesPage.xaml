@@ -128,6 +128,40 @@
                                         <TextBox x:Name="FadeOutBox" Width="70" HorizontalAlignment="Left" Margin="0,3,0,0" LostFocus="Clip_Commit" KeyDown="Box_KeyDown" />
                                     </StackPanel>
                                 </WrapPanel>
+                                <WrapPanel>
+                                    <StackPanel x:Name="BrightStartPanel" Margin="0,0,18,8">
+                                        <TextBlock Text="Brightness at start (%)" Style="{StaticResource Subtle}" FontSize="11.5" />
+                                        <TextBox x:Name="BrightStartBox" Width="70" HorizontalAlignment="Left" Margin="0,3,0,0" LostFocus="Clip_Commit" KeyDown="Box_KeyDown" ToolTip="How brightly the clip shines when it begins." />
+                                    </StackPanel>
+                                    <StackPanel x:Name="BrightEndPanel" Margin="0,0,18,8">
+                                        <TextBlock Text="Brightness at end (%)" Style="{StaticResource Subtle}" FontSize="11.5" />
+                                        <TextBox x:Name="BrightEndBox" Width="70" HorizontalAlignment="Left" Margin="0,3,0,0" LostFocus="Clip_Commit" KeyDown="Box_KeyDown" ToolTip="How brightly it shines when it ends; it changes evenly in between." />
+                                    </StackPanel>
+                                    <StackPanel x:Name="OpacityPanel" Margin="0,0,18,8">
+                                        <TextBlock Text="Opacity (%)" Style="{StaticResource Subtle}" FontSize="11.5" />
+                                        <TextBox x:Name="OpacityBox" Width="70" HorizontalAlignment="Left" Margin="0,3,0,0" LostFocus="Clip_Commit" KeyDown="Box_KeyDown" ToolTip="How much of what lies below is covered." />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,18,8">
+                                        <TextBlock Text="Transitions run" Style="{StaticResource Subtle}" FontSize="11.5" />
+                                        <ComboBox x:Name="EaseCombo" DisplayMemberPath="Value" MinWidth="200" Margin="0,3,0,0" SelectionChanged="Ease_Changed" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,18,8">
+                                        <TextBlock Text="Mixes with what is below" Style="{StaticResource Subtle}" FontSize="11.5" />
+                                        <ComboBox x:Name="BlendCombo" DisplayMemberPath="Value" MinWidth="200" Margin="0,3,0,0" SelectionChanged="Blend_Changed" />
+                                    </StackPanel>
+                                    <StackPanel x:Name="BandWidthPanel" Margin="0,0,18,8">
+                                        <TextBlock Text="Band width (%)" Style="{StaticResource Subtle}" FontSize="11.5" />
+                                        <TextBox x:Name="BandWidthBox" Width="70" HorizontalAlignment="Left" Margin="0,3,0,0" LostFocus="Clip_Commit" KeyDown="Box_KeyDown" ToolTip="How wide the travelling band of light is." />
+                                    </StackPanel>
+                                    <StackPanel x:Name="OnSharePanel" Margin="0,0,18,8">
+                                        <TextBlock Text="On for (% of each blink)" Style="{StaticResource Subtle}" FontSize="11.5" />
+                                        <TextBox x:Name="OnShareBox" Width="70" HorizontalAlignment="Left" Margin="0,3,0,0" LostFocus="Clip_Commit" KeyDown="Box_KeyDown" ToolTip="Share of each repeat that the lights are on." />
+                                    </StackPanel>
+                                    <StackPanel x:Name="DensityPanel" Margin="0,0,18,8">
+                                        <TextBlock Text="Lights that twinkle (%)" Style="{StaticResource Subtle}" FontSize="11.5" />
+                                        <TextBox x:Name="DensityBox" Width="70" HorizontalAlignment="Left" Margin="0,3,0,0" LostFocus="Clip_Commit" KeyDown="Box_KeyDown" ToolTip="Share of the lights that light up in each round." />
+                                    </StackPanel>
+                                </WrapPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                     <TextBlock x:Name="LampsText" VerticalAlignment="Center" Margin="0,0,12,0" />
                                     <Button Content="Whole keyboard" Click="AllLamps_Click" Padding="12,4" ToolTip="The clip lights every light of the keyboard." />

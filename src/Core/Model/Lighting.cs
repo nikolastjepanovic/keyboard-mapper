@@ -119,6 +119,8 @@ namespace KeyboardMapper.Core.Model
         public Rgb ReactiveColor { get; set; } = Rgb.White;
         /// <summary>Colours painted on single lamps (lamp index → colour). They win over the base effect.</summary>
         public Dictionary<int, Rgb> KeyColors { get; private set; } = new Dictionary<int, Rgb>();
+        /// <summary>Brightness of single lamps in percent (lamp index → 0–99); lamps that are not listed shine fully. Applies to everything the lamp shows.</summary>
+        public Dictionary<int, int> KeyBrightness { get; private set; } = new Dictionary<int, int>();
         /// <summary>Light shows the user built on a timeline.</summary>
         public List<LightSequence> Sequences { get; private set; } = new List<LightSequence>();
         /// <summary>When each sequence plays. Sequences run on top of the effect and of painted keys.</summary>
@@ -129,13 +131,14 @@ namespace KeyboardMapper.Core.Model
         public LightSequence FindSequence(string id) => id == null ? null : Sequences.FirstOrDefault(q => q.Id == id);
 
         public bool IsPristine => !Enabled && Effect == LightEffect.Static && Colors.Count == 1 && Colors[0].Equals(new Rgb(0x2F, 0x7B, 0xF5)) &&
-                                  Brightness == 100 && Speed == 50 && Angle == 0 && Reactive == ReactiveMode.None && KeyColors.Count == 0 && Sequences.Count == 0 && Rules.Count == 0;
+                                  Brightness == 100 && Speed == 50 && Angle == 0 && Reactive == ReactiveMode.None && KeyColors.Count == 0 && KeyBrightness.Count == 0 && Sequences.Count == 0 && Rules.Count == 0;
 
         public LightingConfig Clone()
         {
             var c = (LightingConfig)MemberwiseClone();
             c.Colors = new List<Rgb>(Colors);
             c.KeyColors = new Dictionary<int, Rgb>(KeyColors);
+            c.KeyBrightness = new Dictionary<int, int>(KeyBrightness);
             c.Sequences = Sequences.Select(q => q.Clone()).ToList();
             c.Rules = Rules.Select(r => r.Clone()).ToList();
             return c;
@@ -157,6 +160,12 @@ namespace KeyboardMapper.Core.Model
                 var keys = new JsonObject();
                 foreach (var p in KeyColors.OrderBy(p => p.Key)) keys[p.Key.ToString(CultureInfo.InvariantCulture)] = p.Value.ToHex();
                 o["keyColors"] = keys;
+            }
+            if (KeyBrightness.Count > 0)
+            {
+                var dim = new JsonObject();
+                foreach (var p in KeyBrightness.OrderBy(p => p.Key)) dim[p.Key.ToString(CultureInfo.InvariantCulture)] = (double)p.Value;
+                o["keyBrightness"] = dim;
             }
             if (Sequences.Count > 0) o["sequences"] = Sequences.Select(q => (object)q.ToJson()).ToList();
             if (Rules.Count > 0) o["rules"] = Rules.Select(r => (object)r.ToJson()).ToList();
@@ -192,6 +201,17 @@ namespace KeyboardMapper.Core.Model
                     Rgb rgb;
                     if (int.TryParse(p.Key, NumberStyles.Integer, CultureInfo.InvariantCulture, out index) && index >= 0 && index < 4096 &&
                         Rgb.TryParse(p.Value as string, out rgb)) c.KeyColors[index] = rgb;
+                }
+            var dims = o.GetObject("keyBrightness");
+            if (dims != null)
+                foreach (var p in dims)
+                {
+                    int index;
+                    if (int.TryParse(p.Key, NumberStyles.Integer, CultureInfo.InvariantCulture, out index) && index >= 0 && index < 4096 && p.Value is double)
+                    {
+                        int percent = (int)Math.Round(Math.Max(0, Math.Min(100, (double)p.Value)));
+                        if (percent < 100) c.KeyBrightness[index] = percent;
+                    }
                 }
             foreach (var item in o.GetArray("sequences") ?? new List<object>())
                 if (item is JsonObject && c.Sequences.Count < MaxSequences)
@@ -351,10 +371,15 @@ namespace KeyboardMapper.Core.Model
                 }
             }
 
-            if (c.Brightness < 100)
+            if (c.Brightness < 100 || c.KeyBrightness.Count > 0)
             {
-                double f = Math.Max(0, c.Brightness) / 100.0;
-                for (int i = 0; i < count; i++) output[i] = output[i].Scale(f);
+                double f = Math.Max(0, Math.Min(100, c.Brightness)) / 100.0;
+                for (int i = 0; i < count; i++)
+                {
+                    int own;
+                    double g = c.KeyBrightness.TryGetValue(i, out own) ? f * Math.Max(0, Math.Min(100, own)) / 100.0 : f;
+                    if (g < 1) output[i] = output[i].Scale(g);
+                }
             }
         }
     }

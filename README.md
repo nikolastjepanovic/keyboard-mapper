@@ -57,7 +57,7 @@ No installation. Settings and keyboard profiles are stored in the `data` folder 
 Every release lists the **SHA-256** hash of each file (also in `SHA256SUMS.txt`) and links to a **VirusTotal** scan of the exact files; see [virustotal/README.md](virustotal/README.md).
 
 ```powershell
-Get-FileHash .\keyboard-mapper-0.2.0-portable.zip -Algorithm SHA256
+Get-FileHash .\keyboard-mapper-0.2.1-portable.zip -Algorithm SHA256
 ```
 
 ## Features
@@ -83,7 +83,7 @@ Get-FileHash .\keyboard-mapper-0.2.0-portable.zip -Algorithm SHA256
 Brand programs give you a list of effects. keyboard-mapper gives you three layers that work **together**:
 
 1. **A base effect** over the whole keyboard: one colour, breathing, spectrum, wave, gradient, flow, starlight or off. Each uses **your own palette of up to 8 colours**, with brightness, speed and direction (any angle).
-2. **Your own colour on any single light.** Drag over the picture to paint keys; painted keys keep their colour whatever the effect does. Lights that are not under a key (side strips, macro column, logo) can be painted too.
+2. **Your own colour and brightness on any single light.** Drag over the picture to paint keys; painted keys keep their colour whatever the effect does. Tick *Paint brightness* and the same dragging sets how brightly each key shines. Lights that are not under a key (side strips, macro column, logo) can be painted too.
 3. **A reaction to typing**: the pressed key flashes, or a ripple runs out from it, in a colour of your choice, on top of the other two.
 
 The picture shows the lights where they really are on your keyboard, because the keyboard itself reports the position of every light.
@@ -99,7 +99,7 @@ Lighting is off until you switch it on for a keyboard. When keyboard-mapper exit
 When the ready-made effects are not enough, build your own light show on the **Sequences** page. It works like a small video editor:
 
 - **A timeline** of a length you choose (say 6 seconds). It has tracks, and on each track you place **clips**: blocks that run from one moment to another. Drag a clip to move it, drag its ends to change its length.
-- **Each clip says which lights, when and what.** Pick the lights by dragging over the picture of the keyboard (or take the whole keyboard, only the keys or only the edge lights), then choose what they do: solid colour, fade from one colour into another, blink, pulse, twinkle, a travelling band of light or a travelling rainbow. Every clip can fade in and out.
+- **Each clip says which lights, when and what.** Pick the lights by dragging over the picture of the keyboard (or take the whole keyboard, only the keys or only the edge lights), then choose what they do: solid colour, fade from one colour into another, blink, pulse, twinkle, a travelling band of light or a travelling rainbow. Every clip can fade in and out, change its brightness from start to end, be partly see-through, and either cover, add light to or darken what is below it.
 - **Tracks are layers.** An upper track covers the ones below it, and everything sits on top of the effect and the painted keys from the Lighting page, so a sequence only has to describe what changes.
 - **Rules decide when a sequence plays:** all the time, once when you press a certain key (macro keys included), while Caps Lock, Num Lock or Scroll Lock is on, or after you have not typed for a number of seconds.
 - **You see it while you build it**, on the picture and on the keyboard itself, and you can play it or stop at any moment of the timeline.

@@ -257,7 +257,8 @@ namespace KeyboardMapper.App.Pages
             var device = Device;
             if (device == null) return;
             var config = _app.ProfileFor(device).Lighting;
-            Lamps.SetColors(_app.Lighting.Preview(device.Key, config), config.KeyColors.Keys);
+            ICollection<int> marked = DimModeBox.IsChecked == true ? (ICollection<int>)config.KeyBrightness.Keys : config.KeyColors.Keys;
+            Lamps.SetColors(_app.Lighting.Preview(device.Key, config), marked);
         }
 
         private void Enable_Click(object sender, RoutedEventArgs e)
@@ -349,7 +350,13 @@ namespace KeyboardMapper.App.Pages
             var config = Config;
             var device = Device;
             if (config == null || device == null) return;
-            if (paint) config.KeyColors[index] = _paint;
+            if (DimModeBox.IsChecked == true)
+            {
+                int percent = (int)Math.Round(DimSlider.Value);
+                if (paint && percent < 100) config.KeyBrightness[index] = percent;
+                else if (!config.KeyBrightness.Remove(index)) return;
+            }
+            else if (paint) config.KeyColors[index] = _paint;
             else if (!config.KeyColors.Remove(index)) return;
             _app.Lighting.SetConfig(device.Key, config);
             _saveTimer.Stop();
@@ -363,6 +370,21 @@ namespace KeyboardMapper.App.Pages
             var info = device == null ? null : _app.Lighting.GetInfo(device.Key);
             if (config == null || info == null) return;
             foreach (var lamp in info.Lamps) config.KeyColors[lamp.Index] = _paint;
+            Changed(config);
+        }
+
+        private void DimMode_Click(object sender, RoutedEventArgs e) => UpdatePreview();
+
+        private void DimSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (DimText != null) DimText.Text = (int)Math.Round(DimSlider.Value) + " %";
+        }
+
+        private void ClearDim_Click(object sender, RoutedEventArgs e)
+        {
+            var config = Config;
+            if (config == null || config.KeyBrightness.Count == 0) return;
+            config.KeyBrightness.Clear();
             Changed(config);
         }
 

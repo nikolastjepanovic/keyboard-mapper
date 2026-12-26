@@ -184,6 +184,81 @@ namespace KeyboardMapper.Tests
         }
 
         [Fact]
+        public void SingleKeysCanBeDimmedOnTopOfTheOverallBrightness()
+        {
+            var config = new LightingConfig { Enabled = true, Effect = LightEffect.Static, Brightness = 50 };
+            config.Colors[0] = new Rgb(200, 100, 0);
+            config.KeyBrightness[1] = 50;
+            config.KeyBrightness[2] = 0;
+            var frame = new Rgb[3];
+            LightingRenderer.Render(config, Lamps(3), 0, null, frame);
+            Assert.Equal(new Rgb(100, 50, 0), frame[0]);
+            Assert.Equal(new Rgb(50, 25, 0), frame[1]);
+            Assert.Equal(Rgb.Black, frame[2]);
+
+            var back = LightingConfig.FromJson(Json.ParseObject(Json.Serialize(config.ToJson())));
+            Assert.Equal(50, back.KeyBrightness[1]);
+            Assert.Equal(0, back.KeyBrightness[2]);
+            Assert.Equal(50, config.Clone().KeyBrightness[1]);
+        }
+
+        [Fact]
+        public void ClipBrightnessChangesOverItsLength()
+        {
+            var s = OneClip(new LightClip { Length = 2, Color = new Rgb(200, 200, 200), Brightness = 100, BrightnessEnd = 0 });
+            var frame = new Rgb[1];
+            SequenceRenderer.Render(s, Lamps(2), 0, frame);
+            Assert.Equal(new Rgb(200, 200, 200), frame[0]);
+            SequenceRenderer.Render(s, Lamps(2), 1, frame);
+            Assert.Equal(new Rgb(100, 100, 100), frame[0]);
+        }
+
+        [Fact]
+        public void OpacityAndBlendModesCombineWithWhatIsBelow()
+        {
+            var below = new Rgb(100, 200, 0);
+            var frame = new[] { below };
+            SequenceRenderer.Render(OneClip(new LightClip { Length = 2, Color = new Rgb(200, 0, 0), Opacity = 50 }), Lamps(2), 0, frame);
+            Assert.Equal(new Rgb(150, 100, 0), frame[0]);
+
+            frame = new[] { below };
+            SequenceRenderer.Render(OneClip(new LightClip { Length = 2, Color = new Rgb(200, 100, 50), Blend = ClipBlend.Add }), Lamps(2), 0, frame);
+            Assert.Equal(new Rgb(255, 255, 50), frame[0]);
+
+            frame = new[] { below };
+            SequenceRenderer.Render(OneClip(new LightClip { Length = 2, Color = new Rgb(128, 128, 128), Blend = ClipBlend.Multiply }), Lamps(2), 0, frame);
+            Assert.Equal(new Rgb(50, 100, 0), frame[0]);
+        }
+
+        [Fact]
+        public void EaseShapesStartAndEndAtTheSamePlaces()
+        {
+            foreach (ClipEase ease in System.Enum.GetValues(typeof(ClipEase)))
+            {
+                Assert.Equal(0, SequenceRenderer.Shape(ease, 0), 9);
+                Assert.Equal(1, SequenceRenderer.Shape(ease, 1), 9);
+            }
+            Assert.True(SequenceRenderer.Shape(ClipEase.EaseIn, 0.5) < 0.5);
+            Assert.True(SequenceRenderer.Shape(ClipEase.EaseOut, 0.5) > 0.5);
+            Assert.Equal(0.5, SequenceRenderer.Shape(ClipEase.Smooth, 0.5), 9);
+        }
+
+        [Fact]
+        public void NewClipSettingsSurviveSaving()
+        {
+            var clip = new LightClip { Brightness = 80, BrightnessEnd = 10, Opacity = 60, Ease = ClipEase.EaseOut, Blend = ClipBlend.Multiply, BandWidth = 30, OnShare = 20, Density = 70 };
+            var back = LightClip.FromJson(Json.ParseObject(Json.Serialize(clip.ToJson())));
+            Assert.Equal(80, back.Brightness);
+            Assert.Equal(10, back.BrightnessEnd);
+            Assert.Equal(60, back.Opacity);
+            Assert.Equal(ClipEase.EaseOut, back.Ease);
+            Assert.Equal(ClipBlend.Multiply, back.Blend);
+            Assert.Equal(30, back.BandWidth);
+            Assert.Equal(20, back.OnShare);
+            Assert.Equal(70, back.Density);
+        }
+
+        [Fact]
         public void CloneDoesNotShareClips()
         {
             var config = new LightingConfig();

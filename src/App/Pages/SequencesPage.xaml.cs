@@ -45,6 +45,21 @@ namespace KeyboardMapper.App.Pages
             new KeyValuePair<int, string>(135, "↙  diagonal down, leftwards"), new KeyValuePair<int, string>(225, "↖  diagonal up, leftwards")
         };
 
+        private static readonly KeyValuePair<ClipEase, string>[] Eases =
+        {
+            new KeyValuePair<ClipEase, string>(ClipEase.Linear, "At a steady pace"),
+            new KeyValuePair<ClipEase, string>(ClipEase.Smooth, "Smoothly – gentle start and end"),
+            new KeyValuePair<ClipEase, string>(ClipEase.EaseIn, "Gentle start, quick end"),
+            new KeyValuePair<ClipEase, string>(ClipEase.EaseOut, "Quick start, gentle end")
+        };
+
+        private static readonly KeyValuePair<ClipBlend, string>[] Blends =
+        {
+            new KeyValuePair<ClipBlend, string>(ClipBlend.Normal, "Covers it"),
+            new KeyValuePair<ClipBlend, string>(ClipBlend.Add, "Adds light to it"),
+            new KeyValuePair<ClipBlend, string>(ClipBlend.Multiply, "Darkens or tints it")
+        };
+
         private static readonly KeyValuePair<RuleTrigger, string>[] Triggers =
         {
             new KeyValuePair<RuleTrigger, string>(RuleTrigger.Always, "All the time"),
@@ -61,6 +76,8 @@ namespace KeyboardMapper.App.Pages
             _loading = true;
             StyleCombo.ItemsSource = Styles;
             DirectionCombo.ItemsSource = Directions;
+            EaseCombo.ItemsSource = Eases;
+            BlendCombo.ItemsSource = Blends;
             _loading = false;
             Lamps.LampPainted += OnLampPainted;
             Timeline.SelectionChanged += () => ShowClip();
@@ -506,6 +523,7 @@ namespace KeyboardMapper.App.Pages
             {
                 // A new clip starts out like the one that was selected, so building a pattern goes quickly.
                 clip.Style = previous.Style; clip.Color = previous.Color; clip.Color2 = previous.Color2; clip.Rate = previous.Rate; clip.Angle = previous.Angle;
+                clip.Ease = previous.Ease; clip.Blend = previous.Blend; clip.BandWidth = previous.BandWidth; clip.OnShare = previous.OnShare; clip.Density = previous.Density;
                 clip.Lamps.AddRange(previous.Lamps);
                 clip.LampsChanged();
             }
@@ -557,6 +575,17 @@ namespace KeyboardMapper.App.Pages
             if (!FadeInBox.IsKeyboardFocused) FadeInBox.Text = Number(clip.FadeIn);
             if (!FadeOutBox.IsKeyboardFocused) FadeOutBox.Text = Number(clip.FadeOut);
             if (!RateBox.IsKeyboardFocused) RateBox.Text = Number(clip.Rate);
+            if (!BrightStartBox.IsKeyboardFocused) BrightStartBox.Text = clip.Brightness.ToString(CultureInfo.InvariantCulture);
+            if (!BrightEndBox.IsKeyboardFocused) BrightEndBox.Text = clip.BrightnessEnd.ToString(CultureInfo.InvariantCulture);
+            if (!OpacityBox.IsKeyboardFocused) OpacityBox.Text = clip.Opacity.ToString(CultureInfo.InvariantCulture);
+            if (!BandWidthBox.IsKeyboardFocused) BandWidthBox.Text = clip.BandWidth.ToString(CultureInfo.InvariantCulture);
+            if (!OnShareBox.IsKeyboardFocused) OnShareBox.Text = clip.OnShare.ToString(CultureInfo.InvariantCulture);
+            if (!DensityBox.IsKeyboardFocused) DensityBox.Text = clip.Density.ToString(CultureInfo.InvariantCulture);
+            EaseCombo.SelectedItem = Eases.Cast<object>().First(p => ((KeyValuePair<ClipEase, string>)p).Key == clip.Ease);
+            BlendCombo.SelectedItem = Blends.Cast<object>().First(p => ((KeyValuePair<ClipBlend, string>)p).Key == clip.Blend);
+            BandWidthPanel.Visibility = clip.Style == ClipStyle.Sweep ? Visibility.Visible : Visibility.Collapsed;
+            OnSharePanel.Visibility = clip.Style == ClipStyle.Blink ? Visibility.Visible : Visibility.Collapsed;
+            DensityPanel.Visibility = clip.Style == ClipStyle.Twinkle ? Visibility.Visible : Visibility.Collapsed;
             _loading = false;
             ColorSwatch.Background = LightingPage.BrushOf(clip.Color);
             Color2Swatch.Background = LightingPage.BrushOf(clip.Color2);
@@ -584,6 +613,22 @@ namespace KeyboardMapper.App.Pages
             var clip = Timeline.SelectedClip;
             if (_loading || clip == null || !(DirectionCombo.SelectedItem is KeyValuePair<int, string>)) return;
             clip.Angle = ((KeyValuePair<int, string>)DirectionCombo.SelectedItem).Key;
+            Changed();
+        }
+
+        private void Ease_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            var clip = Timeline.SelectedClip;
+            if (_loading || clip == null || !(EaseCombo.SelectedItem is KeyValuePair<ClipEase, string>)) return;
+            clip.Ease = ((KeyValuePair<ClipEase, string>)EaseCombo.SelectedItem).Key;
+            Changed();
+        }
+
+        private void Blend_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            var clip = Timeline.SelectedClip;
+            if (_loading || clip == null || !(BlendCombo.SelectedItem is KeyValuePair<ClipBlend, string>)) return;
+            clip.Blend = ((KeyValuePair<ClipBlend, string>)BlendCombo.SelectedItem).Key;
             Changed();
         }
 
@@ -618,6 +663,18 @@ namespace KeyboardMapper.App.Pages
             if (TryNumber(FadeInBox.Text, out v)) clip.FadeIn = Math.Max(0, Math.Min(clip.Length, v));
             if (TryNumber(FadeOutBox.Text, out v)) clip.FadeOut = Math.Max(0, Math.Min(clip.Length, v));
             if (TryNumber(RateBox.Text, out v)) clip.Rate = Math.Max(0.05, Math.Min(30, v));
+            if (TryNumber(BrightStartBox.Text, out v)) clip.Brightness = (int)Math.Round(Math.Max(0, Math.Min(100, v)));
+            if (TryNumber(BrightEndBox.Text, out v)) clip.BrightnessEnd = (int)Math.Round(Math.Max(0, Math.Min(100, v)));
+            if (TryNumber(OpacityBox.Text, out v)) clip.Opacity = (int)Math.Round(Math.Max(0, Math.Min(100, v)));
+            if (TryNumber(BandWidthBox.Text, out v)) clip.BandWidth = (int)Math.Round(Math.Max(2, Math.Min(100, v)));
+            if (TryNumber(OnShareBox.Text, out v)) clip.OnShare = (int)Math.Round(Math.Max(1, Math.Min(99, v)));
+            if (TryNumber(DensityBox.Text, out v)) clip.Density = (int)Math.Round(Math.Max(1, Math.Min(100, v)));
+            BrightStartBox.Text = clip.Brightness.ToString(CultureInfo.InvariantCulture);
+            BrightEndBox.Text = clip.BrightnessEnd.ToString(CultureInfo.InvariantCulture);
+            OpacityBox.Text = clip.Opacity.ToString(CultureInfo.InvariantCulture);
+            BandWidthBox.Text = clip.BandWidth.ToString(CultureInfo.InvariantCulture);
+            OnShareBox.Text = clip.OnShare.ToString(CultureInfo.InvariantCulture);
+            DensityBox.Text = clip.Density.ToString(CultureInfo.InvariantCulture);
             StartBox.Text = Number(clip.Start);
             LengthBox.Text = Number(clip.Length);
             FadeInBox.Text = Number(clip.FadeIn);
